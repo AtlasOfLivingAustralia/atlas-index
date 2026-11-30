@@ -99,7 +99,8 @@
     width: 305px;
 }
 
-.traitsTitle {
+.traitsTitle,
+.indigenousTitle {
     margin-top: 0;
     margin-bottom: 30px;
     font-size: 32px;
@@ -233,7 +234,8 @@
 }
 
 @media (max-width: 768px) {
-    .traitsTitle {
+    .traitsTitle,
+    .indigenousTitle {
         font-size: 20px;
         line-height: 26px;
         margin-bottom: 15px;
