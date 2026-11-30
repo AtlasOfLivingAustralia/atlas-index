@@ -260,6 +260,12 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                                 setTab('indigenous');
                                 // Mobile sections only render their content when expanded.
                                 setMobileToggle(prev => ({...prev, indigenous: true}));
+                                requestAnimationFrame(() => {
+                                    document.querySelector('h2#indigenous-names-heading')?.scrollIntoView({
+                                        behavior: 'smooth',
+                                        block: 'start'
+                                    });
+                                });
                             }}>
                                 {result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length === 1 ? 'View this Indigenous name' : `View all ${result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length} Indigenous names`}
                             </a>
@@ -406,11 +412,21 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                 </div>
                 {mobileToggle['names'] &&
                     <div className={classes.mobileSectionContent}>
-                        <NamesView result={result} isMobile={isMobile}/>
+                        <NamesView
+                            result={result}
+                            isMobile={isMobile}
+                            onIEKNav={() => {
+                                setMobileToggle(prevState => ({ ...prevState, indigenous: true }));
+                                document.getElementById('indigenous-view')?.scrollIntoView({
+                                    behavior: 'smooth',
+                                    block: 'start'
+                                });
+                            }}
+                        />
                     </div>
                 }
             </div>
-            <div className={classes.mobileSection}>
+            <div id="indigenous-view" className={classes.mobileSection}>
                 <div className={classes.mobileSectionTitle} onClick={() => toggle('indigenous')}>
                     Indigenous knowledge
                     <FontAwesomeIconLite icon={faChevronDown} style={{float: "right"}}/>
@@ -538,10 +554,10 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                     <ImagesView result={result} isMobile={isMobile}/>
                 </div>
                 <div style={{display: tab === 'names' ? 'block' : 'none'}}>
-                    <NamesView result={result} isMobile={isMobile}/>
+                    <NamesView result={result} isMobile={isMobile} onIEKNav={() => handleTabChange('indigenous')} />
                 </div>
                 <div style={{display: tab === 'indigenous' ? 'block' : 'none'}}>
-                    <IndigenousKnowledgeView result={result} isMobile={isMobile}/>
+                    <IndigenousKnowledgeView result={result} isMobile={isMobile} />
                 </div>
                 <div style={{display: tab === 'status' ? 'block' : 'none'}}>
                     <StatusView result={result} isMobile={isMobile}/>
