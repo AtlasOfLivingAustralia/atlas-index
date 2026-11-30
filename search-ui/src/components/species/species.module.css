@@ -478,11 +478,13 @@
     }
 }
 
+.speciesLinkWrapper {
+    margin-top: 8px;
+}
+
 .speciesLink {
     font-size: 14px;
     line-height: 20px;
-    text-decoration-line: underline;
-    color: #003a70;
     cursor: pointer;
 }
 

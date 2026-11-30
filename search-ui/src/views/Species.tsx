@@ -254,15 +254,19 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                                          key={idx}>{item.name} in{' '} {item.languageName}</span>
                     )}
                     {result.vernacularData && result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length > 0 &&
-                        <a className={classes.speciesLink} onClick={(e) => {
-                            e.preventDefault();
-                            setTab('indigenous');
-                            // Mobile sections only render their content when expanded.
-                            setMobileToggle(prev => ({...prev, indigenous: true}));
-                            setTimeout(() => {
-                                document.getElementById('indigenous-names-heading')?.scrollIntoView({behavior: 'smooth', block: 'start'});
-                            }, 50);
-                        }}>{result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length === 1 ? 'View this Indigenous name' : `View all ${result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length} Indigenous names`}</a>
+                        <div className={classes.speciesLinkWrapper}>
+                            <a className={classes.speciesLink} onClick={(e) => {
+                                e.preventDefault();
+                                setTab('indigenous');
+                                // Mobile sections only render their content when expanded.
+                                setMobileToggle(prev => ({...prev, indigenous: true}));
+                                setTimeout(() => {
+                                    document.getElementById('indigenous-names-heading')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+                                }, 50);
+                            }}>
+                                {result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length === 1 ? 'View this Indigenous name' : `View all ${result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length} Indigenous names`}
+                            </a>
+                        </div>
                     }
 
                     {result.heroDescription && (
