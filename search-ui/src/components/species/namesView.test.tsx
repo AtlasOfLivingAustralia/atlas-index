@@ -47,13 +47,13 @@ describe('NamesView', () => {
             datasetName: 'AFD',
             source: 'https://example.org/afd',
         };
-        renderWithIntl(<NamesView result={result} isMobile={false} />);
+        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
         expect(screen.getByText('Scientific names')).toBeInTheDocument();
         expect(screen.getByText('AFD')).toBeInTheDocument();
     });
 
     it('renders the accepted name source as plain text when there is no source', () => {
-        renderWithIntl(<NamesView result={{nameFormatted: 'Accepted', datasetName: 'AFD'}} isMobile={false} />);
+        renderWithIntl(<NamesView result={{nameFormatted: 'Accepted', datasetName: 'AFD'}} isMobile={false} onIEKNav={() => {}} />);
         expect(screen.getByText('AFD').tagName).toBe('SPAN');
         expect(screen.queryByRole('link', {name: 'AFD'})).not.toBeInTheDocument();
     });
@@ -66,7 +66,7 @@ describe('NamesView', () => {
                 {nameFormatted: 'Alpha synonym', datasetName: 'AFD', source: 'x'},
             ],
         };
-        renderWithIntl(<NamesView result={result} isMobile={false} />);
+        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
         const cells = screen.getAllByText(/synonym/);
         expect(cells[0].textContent).toBe('Alpha synonym');
         expect(cells[1].textContent).toBe('Zebra synonym');
@@ -81,7 +81,7 @@ describe('NamesView', () => {
                 {nameFormatted: 'No year synonym', datasetName: 'AFD', source: 'x'},
             ],
         };
-        renderWithIntl(<NamesView result={result} isMobile={false} />);
+        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
         const cells = screen.getAllByText(/synonym/);
         expect(cells[0].textContent).toBe('Newer synonym');
         expect(cells[1].textContent).toBe('Older synonym');
@@ -97,7 +97,7 @@ describe('NamesView', () => {
                 {guid: 'urn:lsid:unique', datasetName: 'AFD'},
             ],
         };
-        renderWithIntl(<NamesView result={result} isMobile={false} />);
+        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
         expect(screen.getAllByText('urn:lsid:dup')).toHaveLength(1);
         expect(screen.getByText('urn:lsid:unique')).toBeInTheDocument();
     });
@@ -111,13 +111,13 @@ describe('NamesView', () => {
                 {name: 'Ostrich', status: 'common', datasetName: 'AFD'},
             ],
         };
-        renderWithIntl(<NamesView result={result} isMobile={false} />);
+        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
         expect(screen.getByText('Common names')).toBeInTheDocument();
         expect(screen.getAllByText('Emu')).toHaveLength(1);
         expect(screen.getByText('Ostrich')).toBeInTheDocument();
     });
 
-    it('leaves indigenous (traditionalKnowledge) names to the Indigenous knowledge tab', () => {
+    it('refer to Indigenous knowledge tab for indigenous (traditionalKnowledge) names', () => {
         const result = {
             nameFormatted: 'Accepted',
             vernacularData: [
@@ -125,22 +125,22 @@ describe('NamesView', () => {
                 {name: 'Indigenous One', status: 'traditionalKnowledge', datasetName: 'AFD'},
             ],
         };
-        renderWithIntl(<NamesView result={result} isMobile={false} />);
+        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
         expect(screen.getByText('Common names')).toBeInTheDocument();
         expect(screen.getByText('Common One')).toBeInTheDocument();
-        expect(screen.queryByText('Indigenous names')).not.toBeInTheDocument();
-        expect(screen.queryByText('Indigenous One')).not.toBeInTheDocument();
+        expect(screen.getByText('Indigenous names are recorded for this species.')).toBeInTheDocument();
     });
 
-    it('does not render the "Common names" section when vernacularData is absent', () => {
+    it('does not render the "Common names" section or indigenous names when vernacularData is absent', () => {
         const result = {nameFormatted: 'Accepted'};
-        renderWithIntl(<NamesView result={result} isMobile={false} />);
+        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
         expect(screen.queryByText('Common names')).not.toBeInTheDocument();
+        expect(screen.queryByText('Indigenous names are recorded for this species.')).not.toBeInTheDocument();
     });
 
     it('does not render the synonyms/variants/identifiers tables when their data is absent', () => {
         const result = {nameFormatted: 'Accepted'};
-        renderWithIntl(<NamesView result={result} isMobile={false} />);
+        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
         expect(screen.queryByText('Synonyms')).not.toBeInTheDocument();
         expect(screen.queryByText('Variants')).not.toBeInTheDocument();
         expect(screen.queryByText('Identifiers')).not.toBeInTheDocument();
@@ -148,12 +148,12 @@ describe('NamesView', () => {
 
     it('renders the DisambiguationView child component', () => {
         const result = {nameFormatted: 'Accepted'};
-        renderWithIntl(<NamesView result={result} isMobile={false} />);
+        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
         expect(screen.getByTestId('disambiguation-view')).toBeInTheDocument();
     });
 
     it('renders the about scientific names info box with i18n title, text, and link', () => {
-        renderWithIntl(<NamesView result={{nameFormatted: 'Accepted'}} isMobile={false} />);
+        renderWithIntl(<NamesView result={{nameFormatted: 'Accepted'}} isMobile={false} onIEKNav={() => {}} />);
         expect(screen.getByText('About scientific names')).toBeInTheDocument();
         expect(
             screen.getByText(/For more information on the taxonomic status that the ALA has assigned to a name/)
@@ -167,7 +167,7 @@ describe('NamesView', () => {
     });
 
     it('handles an undefined result without crashing', () => {
-        renderWithIntl(<NamesView result={undefined} isMobile={true} />);
+        renderWithIntl(<NamesView result={undefined} isMobile={true} onIEKNav={() => {}} />);
         expect(screen.getByText('Scientific names')).toBeInTheDocument();
     });
 });

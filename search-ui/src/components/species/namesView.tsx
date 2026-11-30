@@ -12,9 +12,10 @@ import {FormattedMessage, useIntl} from 'react-intl';
 import classes from './species.module.css';
 import DisambiguationView from './disambiguationView.tsx';
 
-interface MapViewProps {
-    result?: Record<PropertyKey, string | number | any>,
-    isMobile: boolean
+interface NamesViewProps {
+    result?: Record<PropertyKey, string | number | any>;
+    isMobile: boolean;
+    onIEKNav: () => void;
 }
 
 // sort descending order by namePublishedInYear first, null values last. Falling back to nameFormatted in alphabetical order
@@ -28,14 +29,19 @@ function sortByRecencyThenName(a: any, b: any): number {
     return a.nameFormatted.localeCompare(b.nameFormatted);
 }
 
-function NamesView({result, isMobile}: MapViewProps) {
+function NamesView({result, isMobile, onIEKNav}: NamesViewProps) {
     const intl = useIntl();
     const [commonNames, setCommonNames] = useState<any[]>([]);
+    const [indigenousNames, setIndigenousNames] = useState<any[]>([]);
+
+    const lineHeight = isMobile ? 20 : 24;
+    const textStyle = {fontSize: isMobile ? '14px' : '16px', lineHeight: lineHeight + 'px'};
 
     // Indigenous (traditionalKnowledge) names are on the Indigenous knowledge tab
     useEffect(() => {
         if (result?.vernacularData) {
             setCommonNames(result.vernacularData.filter((item: any) => item.status !== 'traditionalKnowledge'));
+            setIndigenousNames(result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge'));
         }
     }, [result]);
 
@@ -310,6 +316,25 @@ function NamesView({result, isMobile}: MapViewProps) {
                     </tbody>
                 </table>
                 <div style={{height: isMobile ? '0px' : '30px'}}/>
+            </>}
+            {indigenousNames && indigenousNames.length > 0 && <>
+                <hr/>
+                <div style={{height: isMobile ? '15px' : '30px'}}/>
+                <span id="indigenous-names-heading" className={classes.speciesDescriptionTitle}>
+                    Indigenous names
+                </span>
+                <div style={{height: isMobile ? '15px' : '30px'}}/>
+                <p style={textStyle}>
+                    Indigenous names are recorded for this species. Explore them in the{' '}
+                    <a href='#' style={{color: '#003A70', textDecoration: 'underline'}} onClick={(e) => {
+                        e.preventDefault();
+                        onIEKNav();
+                    }}>
+                        Indigenous knowledge
+                    </a>
+                    {' '}tab.
+                </p>
+                
             </>}
 
             <DisambiguationView result={result} isMobile={isMobile}/>

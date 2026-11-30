@@ -406,11 +406,21 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                 </div>
                 {mobileToggle['names'] &&
                     <div className={classes.mobileSectionContent}>
-                        <NamesView result={result} isMobile={isMobile}/>
+                        <NamesView
+                            result={result}
+                            isMobile={isMobile}
+                            onIEKNav={() => {
+                                setMobileToggle(prevState => ({ ...prevState, indigenous: true }));
+                                document.getElementById('indigenous-view')?.scrollIntoView({
+                                    behavior: 'smooth',
+                                    block: 'start'
+                                });
+                            }}
+                        />
                     </div>
                 }
             </div>
-            <div className={classes.mobileSection}>
+            <div id="indigenous-view" className={classes.mobileSection}>
                 <div className={classes.mobileSectionTitle} onClick={() => toggle('indigenous')}>
                     Indigenous knowledge
                     <FontAwesomeIconLite icon={faChevronDown} style={{float: "right"}}/>
@@ -538,10 +548,10 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                     <ImagesView result={result} isMobile={isMobile}/>
                 </div>
                 <div style={{display: tab === 'names' ? 'block' : 'none'}}>
-                    <NamesView result={result} isMobile={isMobile}/>
+                    <NamesView result={result} isMobile={isMobile} onIEKNav={() => handleTabChange('indigenous')} />
                 </div>
                 <div style={{display: tab === 'indigenous' ? 'block' : 'none'}}>
-                    <IndigenousKnowledgeView result={result} isMobile={isMobile}/>
+                    <IndigenousKnowledgeView result={result} isMobile={isMobile} />
                 </div>
                 <div style={{display: tab === 'status' ? 'block' : 'none'}}>
                     <StatusView result={result} isMobile={isMobile}/>
