@@ -39,10 +39,9 @@ function NamesView({result, isMobile, onIEKNav}: NamesViewProps) {
 
     // Indigenous (traditionalKnowledge) names are on the Indigenous knowledge tab
     useEffect(() => {
-        if (result?.vernacularData) {
-            setCommonNames(result.vernacularData.filter((item: any) => item.status !== 'traditionalKnowledge'));
-            setIndigenousNames(result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge'));
-        }
+        const vernacularData = result?.vernacularData ?? [];
+        setCommonNames(vernacularData.filter((item: any) => item.status !== 'traditionalKnowledge'));
+        setIndigenousNames(vernacularData.filter((item: any) => item.status === 'traditionalKnowledge'));
     }, [result]);
 
     return <>

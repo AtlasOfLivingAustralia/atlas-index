@@ -26,7 +26,7 @@ jest.mock('./disambiguationView.tsx', () => ({
 }));
 
 import React from 'react';
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import {IntlProvider} from 'react-intl';
 import messages_en from '../../translations/en.json';
@@ -117,7 +117,7 @@ describe('NamesView', () => {
         expect(screen.getByText('Ostrich')).toBeInTheDocument();
     });
 
-    it('refer to Indigenous knowledge tab for indigenous (traditionalKnowledge) names', () => {
+    it('links Indigenous names to the Indigenous knowledge tab', () => {
         const result = {
             nameFormatted: 'Accepted',
             vernacularData: [
@@ -125,17 +125,35 @@ describe('NamesView', () => {
                 {name: 'Indigenous One', status: 'traditionalKnowledge', datasetName: 'AFD'},
             ],
         };
-        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
+        const onIEKNav = jest.fn();
+        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={onIEKNav} />);
         expect(screen.getByText('Common names')).toBeInTheDocument();
         expect(screen.getByText('Common One')).toBeInTheDocument();
-        expect(screen.getByText('Indigenous names are recorded for this species.')).toBeInTheDocument();
+        const link = screen.getByRole('link', {name: 'Indigenous knowledge'});
+        expect(link.parentElement).toHaveTextContent(
+            'Indigenous names are recorded for this species. Explore them in the Indigenous knowledge tab.'
+        );
+        fireEvent.click(link);
+        expect(onIEKNav).toHaveBeenCalledTimes(1);
     });
 
-    it('does not render the "Common names" section or indigenous names when vernacularData is absent', () => {
-        const result = {nameFormatted: 'Accepted'};
-        renderWithIntl(<NamesView result={result} isMobile={false} onIEKNav={() => {}} />);
+    it('clears names when vernacularData is absent from an updated result', () => {
+        const resultWithIndigenousNames = {
+            nameFormatted: 'Accepted',
+            vernacularData: [{name: 'Indigenous One', status: 'traditionalKnowledge', datasetName: 'AFD'}],
+        };
+        const {rerender} = renderWithIntl(
+            <NamesView result={resultWithIndigenousNames} isMobile={false} onIEKNav={() => {}} />
+        );
+        expect(screen.getByRole('link', {name: 'Indigenous knowledge'})).toBeInTheDocument();
+
+        rerender(
+            <IntlProvider locale="en" messages={messages_en}>
+                <NamesView result={{nameFormatted: 'Accepted'}} isMobile={false} onIEKNav={() => {}} />
+            </IntlProvider>
+        );
         expect(screen.queryByText('Common names')).not.toBeInTheDocument();
-        expect(screen.queryByText('Indigenous names are recorded for this species.')).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', {name: 'Indigenous knowledge'})).not.toBeInTheDocument();
     });
 
     it('does not render the synonyms/variants/identifiers tables when their data is absent', () => {
