@@ -7,7 +7,6 @@
 import {InfoBox} from '@ala/common-ui';
 import {useIntl} from 'react-intl';
 import {faCircleInfo} from '@fortawesome/free-solid-svg-icons';
-import collabImage from '../../image/open-to-collaborate.svg';
 import classes from './species.module.css';
 
 interface IndigenousKnowledgeViewProps {
@@ -117,7 +116,7 @@ function IndigenousKnowledgeView({result, isMobile}: IndigenousKnowledgeViewProp
             })}
         </h2>
         <div className="d-flex" style={{ flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 15 : 30 }}>
-            <img className={classes.collabImage} src={collabImage} />
+            <div data-testid="collab-image" className={classes.collabImage} />
             <div className="d-flex flex-wrap" style={{columnGap: isMobile ? 20 : 40}}>
                 <p style={textStyle}>
                     {intl.formatMessage({

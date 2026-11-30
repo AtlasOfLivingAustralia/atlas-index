@@ -879,12 +879,18 @@
 }
 
 .collabImage {
+    background-image: url('../../image/open-to-collaborate.svg');
+    background-size: cover;
+    min-width: 93px;
+    min-height: 106px;
     max-width: 93px;
     max-height: 106px;
 }
 
 @media (max-width: 768px) {
     .collabImage {
+        min-width: 66px;
+        min-height: 75px;
         max-width: 66px;
         max-height: 75px;
     }

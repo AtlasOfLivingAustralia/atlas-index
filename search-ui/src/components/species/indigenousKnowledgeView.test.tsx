@@ -15,10 +15,14 @@ jest.mock('@ala/common-ui', () => ({
     ),
 }), {virtual: true});
 
-import React from 'react';
+import React, { PropsWithChildren } from 'react';
 import {render, screen, within} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import IndigenousKnowledgeView from './indigenousKnowledgeView.tsx';
+import { IntlProvider } from 'react-intl';
+import messages_en from '../../translations/en.json';
+
+const Intl = ({children}: PropsWithChildren) => <IntlProvider locale='en' messages={messages_en}>{children}</IntlProvider>
 
 describe('IndigenousKnowledgeView', () => {
     it('lists only indigenous names, sorted, with language group links', () => {
@@ -29,7 +33,11 @@ describe('IndigenousKnowledgeView', () => {
                 {name: 'Dhinawan', status: 'traditionalKnowledge', language: 'D23'},
             ],
         };
-        render(<IndigenousKnowledgeView result={result} isMobile={false}/>);
+        render(
+            <Intl>
+                <IndigenousKnowledgeView result={result} isMobile={false}/>
+            </Intl>
+        );
 
         const rows = screen.getAllByRole('row').slice(1);
         expect(rows.map(row => within(row).getAllByRole('cell')[0].textContent)).toEqual(['Dhinawan', 'Waitj']);
@@ -38,7 +46,11 @@ describe('IndigenousKnowledgeView', () => {
     });
 
     it('shows a names empty state when a species has no indigenous names', () => {
-        render(<IndigenousKnowledgeView result={{vernacularData: [{name: 'Emu', status: 'preferred'}]}} isMobile={false}/>);
+        render(
+            <Intl>
+                <IndigenousKnowledgeView result={{vernacularData: [{name: 'Emu', status: 'preferred'}]}} isMobile={false}/>
+            </Intl>
+        );
 
         expect(screen.getByText('Indigenous names have not yet been shared with ALA.')).toBeInTheDocument();
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -54,10 +66,26 @@ describe('IndigenousKnowledgeView', () => {
             ],
         };
         try {
-            render(<IndigenousKnowledgeView result={result} isMobile={false}/>);
+            render(
+                <Intl>
+                    <IndigenousKnowledgeView result={result} isMobile={false}/>
+                </Intl>
+            );
+
             expect(fetch).not.toHaveBeenCalled();
         } finally {
             global.fetch = originalFetch;
         }
+    });
+
+    it('always renders the open to collaborate section', () => {
+        render(
+            <Intl>
+                <IndigenousKnowledgeView isMobile={false}/>
+            </Intl>
+        );
+
+        expect(screen.getByText('Open to collaborate')).toBeInTheDocument();
+        expect(screen.getByTestId('collab-image')).toBeInTheDocument();
     });
 });
