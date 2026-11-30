@@ -21,7 +21,7 @@ const encyclopaediaLinks = [
 
 function IndigenousKnowledgeView({result, isMobile}: IndigenousKnowledgeViewProps) {
     const indigenousNames = (result?.vernacularData ?? [])
-        .filter((item: any) => item.status === 'traditionalKnowledge')
+        .filter((item: any) => item.status.toLowerCase() === 'traditionalknowledge')
         .sort((a: any, b: any) => a.name.localeCompare(b.name));
 
     const lineHeight = isMobile ? 20 : 24;
