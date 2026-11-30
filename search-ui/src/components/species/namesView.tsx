@@ -319,7 +319,7 @@ function NamesView({result, isMobile, onIEKNav}: NamesViewProps) {
             {indigenousNames && indigenousNames.length > 0 && <>
                 <hr/>
                 <div style={{height: isMobile ? '15px' : '30px'}}/>
-                <span id="indigenous-names-heading" className={classes.speciesDescriptionTitle}>
+                <span className={classes.speciesDescriptionTitle}>
                     Indigenous names
                 </span>
                 <div style={{height: isMobile ? '15px' : '30px'}}/>
