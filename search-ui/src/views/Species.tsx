@@ -260,9 +260,6 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                                 setTab('indigenous');
                                 // Mobile sections only render their content when expanded.
                                 setMobileToggle(prev => ({...prev, indigenous: true}));
-                                setTimeout(() => {
-                                    document.getElementById('indigenous-names-heading')?.scrollIntoView({behavior: 'smooth', block: 'start'});
-                                }, 50);
                             }}>
                                 {result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length === 1 ? 'View this Indigenous name' : `View all ${result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length} Indigenous names`}
                             </a>
