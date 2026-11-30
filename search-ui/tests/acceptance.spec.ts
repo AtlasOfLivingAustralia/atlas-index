@@ -869,7 +869,7 @@ test.describe('Species page - Indigenous knowledge tab', () => {
         await setupSpeciesPageMocks(page);
         await load(page, speciesUrl(SPECIES_BIRD_FULL.guid, 'tab=indigenous'));
 
-        const indigenousRows = page.locator('table', { hasText: 'See language group' }).locator('tbody tr');
+        const indigenousRows = page.locator('table', { hasText: 'Language group' }).locator('tbody tr');
         await expect(indigenousRows).toHaveCount(2);
         await expect(indigenousRows.nth(0)).toContainText('Kirrkirrpa');
         await expect(indigenousRows.nth(1)).toContainText('Waitj');
