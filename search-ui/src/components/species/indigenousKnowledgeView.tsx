@@ -59,7 +59,7 @@ function IndigenousKnowledgeView({result, isMobile}: IndigenousKnowledgeViewProp
             <thead>
             <tr>
                 <th style={{width: '46%'}}>Name</th>
-                <th>See language group</th>
+                <th>Language group</th>
             </tr>
             </thead>
             <tbody>
