@@ -5,7 +5,9 @@
  */
 
 import {InfoBox} from '@ala/common-ui';
+import {useIntl} from 'react-intl';
 import {faCircleInfo} from '@fortawesome/free-solid-svg-icons';
+import collabImage from '../../image/open-to-collaborate.svg';
 import classes from './species.module.css';
 
 interface IndigenousKnowledgeViewProps {
@@ -20,6 +22,8 @@ const encyclopaediaLinks = [
 ];
 
 function IndigenousKnowledgeView({result, isMobile}: IndigenousKnowledgeViewProps) {
+    const intl = useIntl();
+
     const indigenousNames = (result?.vernacularData ?? [])
         .filter((item: any) => item.status?.toLowerCase() === 'traditionalknowledge')
         .sort((a: any, b: any) => a.name.localeCompare(b.name));
@@ -104,6 +108,37 @@ function IndigenousKnowledgeView({result, isMobile}: IndigenousKnowledgeViewProp
                     {title}
                 </a>
             ))}
+        </div>
+        <hr className={classes.hrColour} style={{marginTop: spacing, marginBottom: spacing}}/>
+        <h2 className={classes.indigenousTitle}>
+            {intl.formatMessage({
+                id: 'iek.collaborate.title',
+                defaultMessage: 'Open to collaborate',
+            })}
+        </h2>
+        <div className="d-flex" style={{ flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 15 : 30 }}>
+            <img className={classes.collabImage} src={collabImage} />
+            <div className="d-flex flex-wrap" style={{columnGap: isMobile ? 20 : 40}}>
+                <p style={textStyle}>
+                    {intl.formatMessage({
+                        id: 'iek.collaborate.message',
+                        defaultMessage: 'Our institution is committed to the development of new modes of collaboration, engagement, and partnership with Indigenous Peoples for the care and stewardship of past and future heritage collections.',
+                    })}
+                </p>
+                <p style={textStyle}>
+                    {intl.formatMessage({
+                        id: 'iek.collaborate.moreInfo',
+                        defaultMessage: 'For more information about this Notice and Local Contexts, visit <contextLink>localcontexts.org</contextLink>.',
+                    }, {
+                        contextLink: (chunks) => (<a
+                            href="https://localcontexts.org/"
+                            target="_blank"
+                            style={{color: '#003A70', textDecoration: 'underline'}}>
+                            {chunks}
+                        </a>),
+                    })}
+                </p>
+            </div>
         </div>
     </div>;
 }

@@ -878,6 +878,18 @@
     margin-right: auto;
 }
 
+.collabImage {
+    max-width: 93px;
+    max-height: 106px;
+}
+
+@media (max-width: 768px) {
+    .collabImage {
+        max-width: 66px;
+        max-height: 75px;
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .condensedBar {
         transition: transform var(--snap), visibility var(--snap);

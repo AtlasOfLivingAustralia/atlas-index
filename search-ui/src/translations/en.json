@@ -91,5 +91,9 @@
 
     "names.aboutScientificNames.title": "About scientific names",
     "names.aboutScientificNames.content": "For more information on the taxonomic status that the ALA has assigned to a name and the rationale behind it see <a>An Introduction to Taxonomy</a>.",
-    "names.aboutScientificNames.linkUrl": "https://support.ala.org.au/support/solutions/articles/6000271098-an-introduction-to-taxonomy"
+    "names.aboutScientificNames.linkUrl": "https://support.ala.org.au/support/solutions/articles/6000271098-an-introduction-to-taxonomy",
+
+    "iek.collaborate.title": "Open to collaborate",
+    "iek.collaborate.message": "Our institution is committed to the development of new modes of collaboration, engagement, and partnership with Indigenous Peoples for the care and stewardship of past and future heritage collections.{br}For more information about this Notice and Local Contexts, visit <contextLink>localcontexts.org</contextLink>.",
+    "iek.collaborate.moreInfo": "For more information about this Notice and Local Contexts, visit <contextLink>localcontexts.org</contextLink>."
 }
