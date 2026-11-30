@@ -7,7 +7,7 @@
 // namesView.tsx pulls in disambiguationView.tsx which reads import.meta.env
 // (not parseable by babel-jest) and @ala/common-ui (which has no CJS
 // "require" export condition), so both are mocked out here. This test
-// focuses on the dedup/sort logic and common/indigenous name splitting,
+// focuses on the dedup/sort logic and common name filtering,
 // which are not exercised by tests/synthetic/species/NamesView.spec.ts
 // (that Playwright spec only covers the "no source -> plain text" branch).
 jest.mock('../../css/nameFormatting.css', () => ({}), {virtual: true});
@@ -117,7 +117,7 @@ describe('NamesView', () => {
         expect(screen.getByText('Ostrich')).toBeInTheDocument();
     });
 
-    it('splits vernacularData into common names and indigenous (traditionalKnowledge) names', () => {
+    it('leaves indigenous (traditionalKnowledge) names to the Indigenous knowledge tab', () => {
         const result = {
             nameFormatted: 'Accepted',
             vernacularData: [
@@ -127,16 +127,15 @@ describe('NamesView', () => {
         };
         renderWithIntl(<NamesView result={result} isMobile={false} />);
         expect(screen.getByText('Common names')).toBeInTheDocument();
-        expect(screen.getByText('Indigenous names')).toBeInTheDocument();
         expect(screen.getByText('Common One')).toBeInTheDocument();
-        expect(screen.getByText('Indigenous One')).toBeInTheDocument();
+        expect(screen.queryByText('Indigenous names')).not.toBeInTheDocument();
+        expect(screen.queryByText('Indigenous One')).not.toBeInTheDocument();
     });
 
-    it('does not render the "Common names" or "Indigenous names" sections when vernacularData is absent', () => {
+    it('does not render the "Common names" section when vernacularData is absent', () => {
         const result = {nameFormatted: 'Accepted'};
         renderWithIntl(<NamesView result={result} isMobile={false} />);
         expect(screen.queryByText('Common names')).not.toBeInTheDocument();
-        expect(screen.queryByText('Indigenous names')).not.toBeInTheDocument();
     });
 
     it('does not render the synonyms/variants/identifiers tables when their data is absent', () => {

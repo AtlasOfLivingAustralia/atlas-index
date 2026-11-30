@@ -99,7 +99,8 @@
     width: 305px;
 }
 
-.traitsTitle {
+.traitsTitle,
+.indigenousTitle {
     margin-top: 0;
     margin-bottom: 30px;
     font-size: 32px;
@@ -233,7 +234,8 @@
 }
 
 @media (max-width: 768px) {
-    .traitsTitle {
+    .traitsTitle,
+    .indigenousTitle {
         font-size: 20px;
         line-height: 26px;
         margin-bottom: 15px;
@@ -476,18 +478,20 @@
     }
 }
 
+.speciesLinkWrapper {
+    margin-top: 8px;
+}
+
 .speciesLink {
     font-size: 14px;
     line-height: 20px;
-    text-decoration-line: underline;
-    color: #003a70;
     cursor: pointer;
 }
 
 @media (max-width: 768px) {
     .speciesLink {
-        font-size: 12px;
-        line-height: 16px;
+        font-size: 16px;
+        line-height: 22px;
     }
 }
 
