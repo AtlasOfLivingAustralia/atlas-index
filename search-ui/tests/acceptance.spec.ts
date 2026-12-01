@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { shouldSkip } from './mocks/liveConfig';
+import { isLiveMode, shouldSkip } from './mocks/liveConfig';
 import { BASE_URL, load, setupSearchPageMocks, setupSpeciesPageMocks, waitForContent, visibleText, SPECIES_BIRD_FULL, SPECIES_PLANT_MINIMAL, SPECIES_PLANT_TRAITS, SPECIES_PLANT_NO_TRAITS, DISAMBIGUATION_RESULTS } from './helpers';
 
 /**
@@ -406,21 +406,41 @@ test.describe('Species page - header', () => {
         await expect(page.locator(`a[href*="img-thumb-003"]`)).toBeVisible();
     });
 
-    test('shows IEK name preview and "View all N Indigenous names" link that jumps to the Names tab', async ({ page }) => {
+    test('shows IEK name preview and "View all N Indigenous names" link that jumps to the Indigenous knowledge tab', async ({ page }) => {
         test.skip(shouldSkip('species-header-iek'), 'Skipped via live-config.json skip list');
         await setupSpeciesPageMocks(page);
         await load(page, speciesUrl(SPECIES_BIRD_FULL.guid));
 
-        // .first() picks the header's plain-text vernacular span — NamesView's
-        // indigenous-names table (with a "Waitj" link) is always mounted too
+        // .first() picks the header's plain-text vernacular span — IndigenousKnowledgeView's
+        // names table (with a "Waitj" link) is always mounted too
         // (hidden via CSS on the non-active tab), so an unscoped locator would
         // otherwise match both.
         await expect(page.locator('text=Waitj').first()).toBeVisible();
         await expect(page.locator('text=Kirrkirrpa').first()).toBeVisible();
         await page.locator('text=View all 2 Indigenous names').click();
 
-        await expect(page).toHaveURL(/#tab=names/);
+        await expect(page).toHaveURL(/#tab=indigenous/);
         await expect(page.locator('#indigenous-names-heading')).toBeVisible();
+    });
+
+    test('previews only the first three Indigenous names with their languages', async ({ page }) => {
+        test.skip(isLiveMode(), 'Requires a mocked species with four Indigenous names');
+        const species = {
+            ...SPECIES_BIRD_FULL,
+            vernacularData: [
+                ...SPECIES_BIRD_FULL.vernacularData,
+                { name: 'Third name', status: 'traditionalKnowledge', languageName: 'Example' },
+                { name: 'Fourth name', status: 'traditionalKnowledge', languageName: 'Example' },
+            ],
+        };
+        await setupSpeciesPageMocks(page, { extraSpeciesByPath: { [species.guid]: species } });
+        await load(page, speciesUrl(species.guid));
+
+        await expect(page.getByText('Waitj in Noongar language', { exact: true })).toBeVisible();
+        await expect(page.getByText('Kirrkirrpa in Western Desert language', { exact: true })).toBeVisible();
+        await expect(page.getByText('Third name in Example language', { exact: true })).toBeVisible();
+        await expect(visibleText(page, 'Fourth name')).toHaveCount(0);
+        await expect(page.getByText('View all 4 Indigenous names', { exact: true })).toBeVisible();
     });
 
     test('shows invasive-species alert and links to the Status tab', async ({ page }) => {
@@ -829,22 +849,6 @@ test.describe('Species page - Names tab', () => {
         await expect(page.locator('table', { hasText: 'Common name' }).locator('text=Grey Falcon')).toBeVisible();
     });
 
-    test('shows indigenous names table sorted alphabetically with language-group links', async ({ page }) => {
-        test.skip(shouldSkip('species-names-indigenous'), 'Skipped via live-config.json skip list');
-        await setupSpeciesPageMocks(page);
-        await load(page, speciesUrl(SPECIES_BIRD_FULL.guid, 'tab=names'));
-
-        const indigenousRows = page.locator('table', { hasText: 'See language group' }).locator('tbody tr');
-        await expect(indigenousRows).toHaveCount(2);
-        await expect(indigenousRows.nth(0)).toContainText('Kirrkirrpa');
-        await expect(indigenousRows.nth(1)).toContainText('Waitj');
-
-        const waitjLink = page.getByRole('link', { name: 'Waitj' });
-        await expect(waitjLink).toHaveAttribute('href', 'https://profiles.ala.org.au/opus/noongar/profile/fc0b2445-576b-4dc8-9f2a-582abf7897c7');
-        const languageLink = page.getByRole('link', { name: 'Noongar' });
-        await expect(languageLink).toHaveAttribute('href', 'https://aiatsis.gov.au/languages/nys');
-    });
-
     test('disambiguation section shows related taxa with relationship labels', async ({ page }) => {
         test.skip(shouldSkip('species-names-disambiguation'), 'Skipped via live-config.json skip list');
         await setupSpeciesPageMocks(page, {
@@ -861,6 +865,63 @@ test.describe('Species page - Names tab', () => {
         await expect(page.locator('text=Child taxon')).toBeVisible();
         await expect(page.locator('text=Same genus')).toBeVisible();
         await expect(page.locator('text=Different kingdom')).toBeVisible();
+    });
+});
+
+test.describe('Species page - Indigenous knowledge tab', () => {
+    test('shows indigenous names table sorted alphabetically with language-group links', async ({ page }) => {
+        test.skip(shouldSkip('species-names-indigenous'), 'Skipped via live-config.json skip list');
+        await setupSpeciesPageMocks(page);
+        await load(page, speciesUrl(SPECIES_BIRD_FULL.guid, 'tab=indigenous'));
+
+        const indigenousRows = page.locator('table', { hasText: 'Language group' }).locator('tbody tr');
+        await expect(indigenousRows).toHaveCount(2);
+        await expect(indigenousRows.nth(0)).toContainText('Kirrkirrpa');
+        await expect(indigenousRows.nth(1)).toContainText('Waitj');
+
+        const waitjLink = page.getByRole('link', { name: 'Waitj' });
+        await expect(waitjLink).toHaveAttribute('href', 'https://profiles.ala.org.au/opus/noongar/profile/fc0b2445-576b-4dc8-9f2a-582abf7897c7');
+        const languageLink = page.getByRole('link', { name: 'Noongar', exact: true });
+        await expect(languageLink).toHaveAttribute('href', 'https://aiatsis.gov.au/languages/nys');
+    });
+
+    test('shows the three permanent ALA encyclopaedia links', async ({ page }) => {
+        test.skip(shouldSkip('species-indigenous-encyclopaedias'), 'Skipped via live-config.json skip list');
+        await setupSpeciesPageMocks(page);
+        await load(page, speciesUrl(SPECIES_BIRD_FULL.guid, 'tab=indigenous'));
+
+        await expect(page.getByText('Encyclopaedias in ALA', { exact: true })).toBeVisible();
+        const cards = page.locator('a.ala-btn-primary', { hasText: /.+/ }).filter({ visible: true });
+        await expect(cards).toHaveText([
+            'Kamilaroi Plant and Animal Encyclopaedia',
+            'Noongar Boodjar Plants and Animals',
+            'South East Arnhem Land Plants and Animals',
+        ]);
+        await expect(cards.nth(0)).toHaveAttribute('href', 'https://profiles.ala.org.au/opus/kamilaroi');
+        await expect(cards.nth(1)).toHaveAttribute('href', 'https://profiles.ala.org.au/opus/noongar');
+        await expect(cards.nth(2)).toHaveAttribute('href', 'https://profiles.ala.org.au/opus/southeastarnhemland');
+    });
+
+    test('keeps the encyclopaedia links for a species without indigenous names', async ({ page }) => {
+        test.skip(shouldSkip('species-indigenous-empty'), 'Skipped via live-config.json skip list');
+        await setupSpeciesPageMocks(page);
+        await load(page, speciesUrl(SPECIES_PLANT_MINIMAL.guid));
+
+        await page.getByText('Indigenous knowledge', { exact: true }).click();
+        await expect(page).toHaveURL(/#tab=indigenous/);
+        await expect(page.getByText('Indigenous names have not yet been shared with ALA.')).toBeVisible();
+        await expect(page.locator('a.ala-btn-primary[href^="https://profiles.ala.org.au/opus/"]').filter({ visible: true })).toHaveCount(3);
+    });
+
+    test('hero link opens the collapsed mobile section', async ({ page }) => {
+        test.skip(shouldSkip('species-indigenous-mobile'), 'Skipped via live-config.json skip list');
+        await page.setViewportSize({ width: 390, height: 844 });
+        await setupSpeciesPageMocks(page);
+        await load(page, speciesUrl(SPECIES_BIRD_FULL.guid));
+
+        await expect(page.locator('#indigenous-names-heading')).toHaveCount(0);
+        await page.locator('text=View all 2 Indigenous names').click();
+        await expect(page.locator('#indigenous-names-heading')).toBeInViewport();
     });
 });
 

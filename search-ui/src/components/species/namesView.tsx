@@ -12,9 +12,10 @@ import {FormattedMessage, useIntl} from 'react-intl';
 import classes from './species.module.css';
 import DisambiguationView from './disambiguationView.tsx';
 
-interface MapViewProps {
-    result?: Record<PropertyKey, string | number | any>,
-    isMobile: boolean
+interface NamesViewProps {
+    result?: Record<PropertyKey, string | number | any>;
+    isMobile: boolean;
+    onIEKNav: () => void;
 }
 
 // sort descending order by namePublishedInYear first, null values last. Falling back to nameFormatted in alphabetical order
@@ -28,16 +29,19 @@ function sortByRecencyThenName(a: any, b: any): number {
     return a.nameFormatted.localeCompare(b.nameFormatted);
 }
 
-function NamesView({result, isMobile}: MapViewProps) {
+function NamesView({result, isMobile, onIEKNav}: NamesViewProps) {
     const intl = useIntl();
     const [commonNames, setCommonNames] = useState<any[]>([]);
     const [indigenousNames, setIndigenousNames] = useState<any[]>([]);
 
+    const lineHeight = isMobile ? 20 : 24;
+    const textStyle = {fontSize: isMobile ? '14px' : '16px', lineHeight: lineHeight + 'px'};
+
+    // Indigenous (traditionalKnowledge) names are on the Indigenous knowledge tab
     useEffect(() => {
-        if (result?.vernacularData) {
-            setCommonNames(result.vernacularData.filter((item: any) => item.status !== 'traditionalKnowledge'));
-            setIndigenousNames(result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge'));
-        }
+        const vernacularData = result?.vernacularData ?? [];
+        setCommonNames(vernacularData.filter((item: any) => item.status !== 'traditionalKnowledge'));
+        setIndigenousNames(vernacularData.filter((item: any) => item.status === 'traditionalKnowledge'));
     }, [result]);
 
     return <>
@@ -312,72 +316,24 @@ function NamesView({result, isMobile}: MapViewProps) {
                 </table>
                 <div style={{height: isMobile ? '0px' : '30px'}}/>
             </>}
-
             {indigenousNames && indigenousNames.length > 0 && <>
                 <hr/>
                 <div style={{height: isMobile ? '15px' : '30px'}}/>
-                <span id="indigenous-names-heading" className={classes.speciesDescriptionTitle}>
+                <span className={classes.speciesDescriptionTitle}>
                     Indigenous names
                 </span>
                 <div style={{height: isMobile ? '15px' : '30px'}}/>
-                <InfoBox
-                    size={isMobile ? 14 : 16}
-                    className="mb-2"
-                    icon={faCircleInfo}
-                    title="About indigenous names"
-                    content={<>
-                        The links from the Indigenous name provide
-                        more information about Indigenous Ecological
-                        Knowledge (IEK) relating to the species. The
-                        link from language group links to the
-                        Australian Institute of Aboriginal and
-                        Torres Strait Islander Studies (
-                        <a href="https://aiatsis.gov.au" target="_blank"
-                           style={{color: '#003A70', textDecoration: 'underline'}}>
-                            AIATSIS
-                        </a>) information about the language.
-                    </>}
-                />
-                <div style={{height: isMobile ? '15px' : '30px'}}/>
-                <table className="table table-striped align-middle"
-                       style={{fontSize: isMobile ? '14px' : '16px', lineHeight: isMobile ? '20px' : '24px'}}>
-                    <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th style={{width: '30%'}}>See language group</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {indigenousNames.sort((a: any, b: any) => a.name.localeCompare(b.name)).map((item: any, idx: any) =>
-                        <tr key={idx}>
-                            <td>
-                                {item?.source ? (
-                                    <a href={item?.source}
-                                       style={{color: '#003A70', textDecoration: 'underline'}}>{item?.name}</a>
-                                ) : (
-                                    <span>{item.name}</span>
-                                )}
-                                {item.nameAccordingTo && (<>
-                                    <div style={{height: '10px'}}/>
-                                    <span style={{fontStyle: 'italic'}}>According to:{' '}{item.nameAccordingTo}</span>
-                                </>)}
-                                {item.namePublishedIn && (<>
-                                    <div style={{height: '10px'}}/>
-                                    <span style={{fontStyle: 'italic'}}>Published in:{' '}{item.namePublishedIn}</span>
-                                </>)}
-                            </td>
-                            <td>
-                                {item?.languageURL ? (
-                                    <a href={item?.languageURL} style={{color: '#003A70', textDecoration: 'underline'}}>
-                                        {item?.languageName || item?.language}</a>
-                                ) : (
-                                    <span>{item?.languageName || item?.language}</span>
-                                )}
-                            </td>
-                        </tr>
-                    )}
-                    </tbody>
-                </table>
+                <p style={textStyle}>
+                    Indigenous names are recorded for this species. Explore them in the{' '}
+                    <a href='#' style={{color: '#003A70', textDecoration: 'underline'}} onClick={(e) => {
+                        e.preventDefault();
+                        onIEKNav();
+                    }}>
+                        Indigenous knowledge
+                    </a>
+                    {' '}tab.
+                </p>
+                
             </>}
 
             <DisambiguationView result={result} isMobile={isMobile}/>

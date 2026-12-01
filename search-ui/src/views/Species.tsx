@@ -21,6 +21,7 @@ import ClassificationView from '../components/species/classificationView.tsx';
 import DatasetsView from '../components/species/datasetsView.tsx';
 import DescriptionView from '../components/species/descriptionView.tsx';
 import ImagesView from '../components/species/imagesView.tsx';
+import IndigenousKnowledgeView from '../components/species/indigenousKnowledgeView.tsx';
 
 import MapView from '../components/species/mapView.tsx';
 import NamesView from '../components/species/namesView.tsx';
@@ -197,6 +198,7 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                 description: true,
                 images: true,
                 names: true,
+                indigenous: true,
                 status: true,
                 traits: true,
                 datasets: true,
@@ -246,19 +248,28 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                         </span>
                     }
 
-                    {/* include first 2 IEK names if available */}
+                    {/* Preview up to three Indigenous names */}
                     {result.vernacularData && result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').map((item: any, idx: number) =>
-                        idx < 2 && <span className={classes.speciesHeaderVernacular}
-                                         key={idx}>{item.name} in{' '} {item.languageName}</span>
+                        idx < 3 && <span className={classes.speciesHeaderVernacular}
+                                         key={idx}>{item.name} in{' '} {item.languageName} language</span>
                     )}
                     {result.vernacularData && result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length > 0 &&
-                        <a className={classes.speciesLink} onClick={(e) => {
-                            e.preventDefault();
-                            setTab('names');
-                            setTimeout(() => {
-                                document.getElementById('indigenous-names-heading')?.scrollIntoView({behavior: 'smooth', block: 'start'});
-                            }, 50);
-                        }}>{result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length === 1 ? 'View this Indigenous name' : `View all ${result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length} Indigenous names`}</a>
+                        <div className={classes.speciesLinkWrapper}>
+                            <a className={classes.speciesLink} onClick={(e) => {
+                                e.preventDefault();
+                                setTab('indigenous');
+                                // Mobile sections only render their content when expanded.
+                                setMobileToggle(prev => ({...prev, indigenous: true}));
+                                requestAnimationFrame(() => {
+                                    document.querySelector('h2#indigenous-names-heading')?.scrollIntoView({
+                                        behavior: 'smooth',
+                                        block: 'start'
+                                    });
+                                });
+                            }}>
+                                {result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length === 1 ? 'View this Indigenous name' : `View all ${result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length} Indigenous names`}
+                            </a>
+                        </div>
                     }
 
                     {result.heroDescription && (
@@ -401,7 +412,28 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                 </div>
                 {mobileToggle['names'] &&
                     <div className={classes.mobileSectionContent}>
-                        <NamesView result={result} isMobile={isMobile}/>
+                        <NamesView
+                            result={result}
+                            isMobile={isMobile}
+                            onIEKNav={() => {
+                                setMobileToggle(prevState => ({ ...prevState, indigenous: true }));
+                                document.getElementById('indigenous-view')?.scrollIntoView({
+                                    behavior: 'smooth',
+                                    block: 'start'
+                                });
+                            }}
+                        />
+                    </div>
+                }
+            </div>
+            <div id="indigenous-view" className={classes.mobileSection}>
+                <div className={classes.mobileSectionTitle} onClick={() => toggle('indigenous')}>
+                    Indigenous knowledge
+                    <FontAwesomeIconLite icon={faChevronDown} style={{float: "right"}}/>
+                </div>
+                {mobileToggle['indigenous'] &&
+                    <div className={classes.mobileSectionContent}>
+                        <IndigenousKnowledgeView result={result} isMobile={isMobile}/>
                     </div>
                 }
             </div>
@@ -486,6 +518,10 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                          onClick={() => handleTabChange('names')}>
                         Names
                     </div>
+                    <div className={`${tab === 'indigenous' ? classes.activeTab : ''} ${classes.tabButtons}`}
+                         onClick={() => handleTabChange('indigenous')}>
+                        Indigenous knowledge
+                    </div>
                     <div className={`${tab === 'status' ? classes.activeTab : ''} ${classes.tabButtons}`}
                          onClick={() => handleTabChange('status')}>
                         Status
@@ -518,7 +554,10 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                     <ImagesView result={result} isMobile={isMobile}/>
                 </div>
                 <div style={{display: tab === 'names' ? 'block' : 'none'}}>
-                    <NamesView result={result} isMobile={isMobile}/>
+                    <NamesView result={result} isMobile={isMobile} onIEKNav={() => handleTabChange('indigenous')} />
+                </div>
+                <div style={{display: tab === 'indigenous' ? 'block' : 'none'}}>
+                    <IndigenousKnowledgeView result={result} isMobile={isMobile} />
                 </div>
                 <div style={{display: tab === 'status' ? 'block' : 'none'}}>
                     <StatusView result={result} isMobile={isMobile}/>
