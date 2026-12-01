@@ -248,10 +248,10 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
                         </span>
                     }
 
-                    {/* include first 2 IEK names if available */}
+                    {/* Preview up to three Indigenous names */}
                     {result.vernacularData && result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').map((item: any, idx: number) =>
-                        idx < 2 && <span className={classes.speciesHeaderVernacular}
-                                         key={idx}>{item.name} in{' '} {item.languageName}</span>
+                        idx < 3 && <span className={classes.speciesHeaderVernacular}
+                                         key={idx}>{item.name} in{' '} {item.languageName} language</span>
                     )}
                     {result.vernacularData && result.vernacularData.filter((item: any) => item.status === 'traditionalKnowledge').length > 0 &&
                         <div className={classes.speciesLinkWrapper}>

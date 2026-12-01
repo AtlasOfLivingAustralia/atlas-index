@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { shouldSkip } from './mocks/liveConfig';
+import { isLiveMode, shouldSkip } from './mocks/liveConfig';
 import { BASE_URL, load, setupSearchPageMocks, setupSpeciesPageMocks, waitForContent, visibleText, SPECIES_BIRD_FULL, SPECIES_PLANT_MINIMAL, SPECIES_PLANT_TRAITS, SPECIES_PLANT_NO_TRAITS, DISAMBIGUATION_RESULTS } from './helpers';
 
 /**
@@ -416,6 +416,26 @@ test.describe('Species page - header', () => {
 
         await expect(page).toHaveURL(/#tab=indigenous/);
         await expect(page.locator('#indigenous-names-heading')).toBeVisible();
+    });
+
+    test('previews only the first three Indigenous names with their languages', async ({ page }) => {
+        test.skip(isLiveMode(), 'Requires a mocked species with four Indigenous names');
+        const species = {
+            ...SPECIES_BIRD_FULL,
+            vernacularData: [
+                ...SPECIES_BIRD_FULL.vernacularData,
+                { name: 'Third name', status: 'traditionalKnowledge', languageName: 'Example' },
+                { name: 'Fourth name', status: 'traditionalKnowledge', languageName: 'Example' },
+            ],
+        };
+        await setupSpeciesPageMocks(page, { extraSpeciesByPath: { [species.guid]: species } });
+        await load(page, speciesUrl(species.guid));
+
+        await expect(page.getByText('Waitj in Noongar language', { exact: true })).toBeVisible();
+        await expect(page.getByText('Kirrkirrpa in Western Desert language', { exact: true })).toBeVisible();
+        await expect(page.getByText('Third name in Example language', { exact: true })).toBeVisible();
+        await expect(visibleText(page, 'Fourth name')).toHaveCount(0);
+        await expect(page.getByText('View all 4 Indigenous names', { exact: true })).toBeVisible();
     });
 
     test('shows invasive-species alert and links to the Status tab', async ({ page }) => {
