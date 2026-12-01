@@ -39,7 +39,7 @@ function IndigenousKnowledgeView({result, isMobile}: IndigenousKnowledgeViewProp
             size={isMobile ? 14 : 16}
             lineHeight={lineHeight}
             icon={faCircleInfo}
-            title="About indigenous names"
+            title="About Indigenous names"
             content={<>
                 The links from the Indigenous name provide more information about{' '}
                 <a href="https://www.ala.org.au/indigenous-ecological-knowledge/"
