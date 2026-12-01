@@ -44,4 +44,18 @@ test.describe('TraitsView.tsx', () => {
 
         await expect(page.locator('code', { hasText: 'List traits' })).toBeVisible();
     });
+
+    test('an HTTP 500 fetching list traits shows an error message instead of no-data', async ({ page }) => {
+        test.skip(shouldSkip('traitsview-lists-http-error'), 'Skipped via live-config.json skip list');
+        await setupSpeciesPageMocks(page);
+        await page.context().route('https://static.test.ala.org.au/taxon-traits/lists/**.json', (route) =>
+            route.fulfill({ status: 500, contentType: 'text/plain', body: 'Internal Server Error' })
+        );
+
+        await load(page, speciesUrl(SPECIES_PLANT_TRAITS.guid, 'tab=traits'));
+        await waitForContent(page);
+
+        await expect(page.locator('code', { hasText: 'List traits' })).toBeVisible();
+        await expect(page.locator('code', { hasText: 'HTTP 500' })).toBeVisible();
+    });
 });

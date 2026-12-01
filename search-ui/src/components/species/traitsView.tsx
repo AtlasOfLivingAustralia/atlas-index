@@ -212,9 +212,12 @@ function TraitsView({result, isMobile}: MapViewProps) {
         const listsUrl = getTraitsPath('lists', '.json');
         fetch(listsUrl, { signal: controller.signal }).then((response) => {
             if (cancelled) return null;
-            if (!response.ok) {
+            if (response.status === 404) {
                 setNoListTraitsData(true);
                 return null;
+            }
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
             }
             return response.json();
         }).then((data) => {

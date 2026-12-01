@@ -51,7 +51,6 @@ public class ListTraitsFetcher {
         for (Map<String, Object> listConfig : listSources) {
             String listId = Objects.toString(listConfig.get("id"), "").trim();
             if (listId.isEmpty()) continue;
-            fetchedListIds.add(listId);
 
             Map<String, String> fieldLabels = loadFields(listConfig);
             Set<String> excludedFields = loadNormalizedStringSet(listConfig.get("excludeFields"));
@@ -83,6 +82,7 @@ public class ListTraitsFetcher {
 
             int offset = 0;
             boolean hasMore = true;
+            boolean fetchComplete = true;
             // Keep at most one section per LSID for a given list (subspecies/synonyms can share a parent LSID).
             Map<String, CandidateSection> listSectionsByLsid = new LinkedHashMap<>();
             int duplicateLsidRows = 0;
@@ -92,6 +92,8 @@ public class ListTraitsFetcher {
                 String itemsJson = TraitsFetcher.httpGet(
                         listsUrl + "/ws/speciesListItems/" + listId + "?includeKVP=true&max=" + PAGE_SIZE + "&offset=" + offset);
                 if (itemsJson == null) {
+                    System.err.println(TraitsFetcher.ts() + " Missing items page (offset=" + offset + ") for list " + listId + "; aborting refresh for this list");
+                    fetchComplete = false;
                     break;
                 }
                 List<Map<String, Object>> page = mapper.readValue(itemsJson, List.class);
@@ -204,6 +206,12 @@ public class ListTraitsFetcher {
                 }
             }
 
+            if (!fetchComplete) {
+                continue;
+            }
+
+            fetchedListIds.add(listId);
+
             for (Map.Entry<String, CandidateSection> entry : listSectionsByLsid.entrySet()) {
                 taxonTraits.computeIfAbsent(entry.getKey(), k -> new ArrayList<>()).add(entry.getValue().section);
             }
@@ -218,6 +226,7 @@ public class ListTraitsFetcher {
         }
 
         int filesWritten = 0;
+        Set<File> writtenFiles = new HashSet<>();
         for (Map.Entry<String, List<Map<String, Object>>> entry : taxonTraits.entrySet()) {
             String lsid = entry.getKey();
             String encoded = URLEncoder.encode(lsid, StandardCharsets.UTF_8);
@@ -230,10 +239,77 @@ public class ListTraitsFetcher {
             List<Map<String, Object>> mergedSections = mergeWithExistingSections(outFile, entry.getValue(), fetchedListIds);
             String json = mapper.writeValueAsString(mergedSections);
             TraitsFetcher.writeFile(outFile, json);
+            writtenFiles.add(outFile.getCanonicalFile());
             filesWritten++;
         }
 
+        if (!fetchedListIds.isEmpty()) {
+            reconcileStaleTaxonFiles(listsRoot, writtenFiles, fetchedListIds);
+        }
+
         System.out.println(TraitsFetcher.ts() + " Finished list traits. Files written: " + filesWritten);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void reconcileStaleTaxonFiles(
+            File listsRoot,
+            Set<File> writtenFiles,
+            Set<String> fetchedListIds) throws IOException {
+        File[] shardDirs = listsRoot.listFiles(File::isDirectory);
+        if (shardDirs == null) {
+            return;
+        }
+        int prunedFiles = 0;
+        int deletedFiles = 0;
+        for (File shardDir : shardDirs) {
+            if ("metadata".equals(shardDir.getName())) {
+                continue;
+            }
+            File[] files = shardDir.listFiles((dir, name) -> name.endsWith(".json"));
+            if (files == null) {
+                continue;
+            }
+            for (File file : files) {
+                if (writtenFiles.contains(file.getCanonicalFile())) {
+                    continue;
+                }
+                List<Map<String, Object>> existing;
+                try {
+                    existing = mapper.readValue(file, List.class);
+                } catch (IOException e) {
+                    System.err.println(TraitsFetcher.ts() + " Warning: could not read existing list traits file "
+                            + file.getAbsolutePath() + ": " + e.getMessage());
+                    continue;
+                }
+                if (existing == null) {
+                    continue;
+                }
+                List<Map<String, Object>> remaining = new ArrayList<>();
+                boolean removedAny = false;
+                for (Map<String, Object> section : existing) {
+                    String uid = Objects.toString(section.get("dataResourceUid"), "").trim();
+                    if (fetchedListIds.contains(uid)) {
+                        removedAny = true;
+                    } else {
+                        remaining.add(section);
+                    }
+                }
+                if (!removedAny) {
+                    continue;
+                }
+                if (remaining.isEmpty()) {
+                    if (file.delete()) {
+                        deletedFiles++;
+                    }
+                } else {
+                    TraitsFetcher.writeFile(file, mapper.writeValueAsString(remaining));
+                    prunedFiles++;
+                }
+            }
+        }
+        if (prunedFiles > 0 || deletedFiles > 0) {
+            System.out.println(TraitsFetcher.ts() + " Reconciled stale taxon files: updated=" + prunedFiles + " deleted=" + deletedFiles);
+        }
     }
 
     @SuppressWarnings("unchecked")
