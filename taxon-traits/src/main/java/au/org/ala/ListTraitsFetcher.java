@@ -46,10 +46,12 @@ public class ListTraitsFetcher {
 
         // Map of LSID -> list of trait sections (one per species list)
         Map<String, List<Map<String, Object>>> taxonTraits = new LinkedHashMap<>();
+        Set<String> fetchedListIds = new HashSet<>();
 
         for (Map<String, Object> listConfig : listSources) {
             String listId = Objects.toString(listConfig.get("id"), "").trim();
             if (listId.isEmpty()) continue;
+            fetchedListIds.add(listId);
 
             Map<String, String> fieldLabels = loadFields(listConfig);
             Set<String> excludedFields = loadNormalizedStringSet(listConfig.get("excludeFields"));
@@ -84,6 +86,7 @@ public class ListTraitsFetcher {
             // Keep at most one section per LSID for a given list (subspecies/synonyms can share a parent LSID).
             Map<String, CandidateSection> listSectionsByLsid = new LinkedHashMap<>();
             int duplicateLsidRows = 0;
+            int higherRankSkipped = 0;
 
             while (hasMore) {
                 String itemsJson = TraitsFetcher.httpGet(
@@ -101,16 +104,26 @@ public class ListTraitsFetcher {
                         continue;
                     }
 
-                    List<Map<String, String>> kvpValues = (List<Map<String, String>>) row.get("kvpValues");
-                    if (kvpValues == null || kvpValues.isEmpty()) {
+                    String rowName = Objects.toString(row.get("name"), "").trim();
+                    String matchedSciName = Objects.toString(row.get("scientificName"), "").trim();
+                    // Skip higher-rank fallback matches (e.g. a species/subspecies row that matched a genus LSID)
+                    // so single-species traits are not published onto genus or higher-rank pages.
+                    if (rowName.contains(" ") && !matchedSciName.isEmpty() && !matchedSciName.contains(" ")) {
+                        higherRankSkipped++;
+                        continue;
+                    }
+
+                    Object rawKvps = row.get("kvpValues");
+                    if (!(rawKvps instanceof List<?> kvpList) || kvpList.isEmpty()) {
                         continue;
                     }
 
                     // Species Lists WS returns both underscore-normalized and space-separated KVP twins
                     // for each column; deduplicate while retaining the space-separated label.
                     Set<String> rawKeys = new HashSet<>();
-                    for (Map<String, String> kvp : kvpValues) {
-                        String key = kvp.get("key");
+                    for (Object kvpObj : kvpList) {
+                        if (!(kvpObj instanceof Map<?, ?> kvp)) continue;
+                        String key = Objects.toString(kvp.get("key"), "");
                         if (StringUtils.isNotBlank(key)) {
                             rawKeys.add(key);
                         }
@@ -118,9 +131,11 @@ public class ListTraitsFetcher {
 
                     Map<String, String> kvpMap = new LinkedHashMap<>();
                     Map<String, String> spaceLabels = new HashMap<>();
-                    for (Map<String, String> kvp : kvpValues) {
-                        String key = kvp.get("key");
-                        String value = kvp.get("value");
+                    for (Object kvpObj : kvpList) {
+                        if (!(kvpObj instanceof Map<?, ?> kvp)) continue;
+                        String key = Objects.toString(kvp.get("key"), "");
+                        Object rawVal = kvp.get("value");
+                        String value = rawVal != null ? rawVal.toString() : null;
                         if (StringUtils.isBlank(key) || StringUtils.isBlank(value)) {
                             continue;
                         }
@@ -173,8 +188,6 @@ public class ListTraitsFetcher {
                     }
                     listSection.put("traits", filteredTraits);
 
-                    String rowName = Objects.toString(row.get("name"), "").trim();
-                    String matchedSciName = Objects.toString(row.get("scientificName"), "").trim();
                     boolean exactNameMatch = !rowName.isEmpty() && rowName.equalsIgnoreCase(matchedSciName);
                     int populatedCount = countPopulatedTraits(filteredTraits);
                     CandidateSection candidate = new CandidateSection(exactNameMatch, populatedCount, listSection);
@@ -200,7 +213,8 @@ public class ListTraitsFetcher {
             }
 
             System.out.println(TraitsFetcher.ts() + " Fetched " + listSectionsByLsid.size() + " unique taxa for list " + listId
-                    + (duplicateLsidRows > 0 ? " (deduplicated " + duplicateLsidRows + " duplicate-LSID rows)" : ""));
+                    + (duplicateLsidRows > 0 ? " (deduplicated " + duplicateLsidRows + " duplicate-LSID rows)" : "")
+                    + (higherRankSkipped > 0 ? " (skipped " + higherRankSkipped + " higher-rank fallback rows)" : ""));
         }
 
         int filesWritten = 0;
@@ -213,12 +227,39 @@ public class ListTraitsFetcher {
                 dir.mkdirs();
             }
             File outFile = new File(dir, encoded + ".json");
-            String json = mapper.writeValueAsString(entry.getValue());
+            List<Map<String, Object>> mergedSections = mergeWithExistingSections(outFile, entry.getValue(), fetchedListIds);
+            String json = mapper.writeValueAsString(mergedSections);
             TraitsFetcher.writeFile(outFile, json);
             filesWritten++;
         }
 
         System.out.println(TraitsFetcher.ts() + " Finished list traits. Files written: " + filesWritten);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> mergeWithExistingSections(
+            File outFile,
+            List<Map<String, Object>> newSections,
+            Set<String> fetchedListIds) {
+        List<Map<String, Object>> merged = new ArrayList<>();
+        if (outFile.exists()) {
+            try {
+                List<Map<String, Object>> existing = mapper.readValue(outFile, List.class);
+                if (existing != null) {
+                    for (Map<String, Object> section : existing) {
+                        String uid = Objects.toString(section.get("dataResourceUid"), "").trim();
+                        if (!uid.isEmpty() && !fetchedListIds.contains(uid)) {
+                            merged.add(section);
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                System.err.println(TraitsFetcher.ts() + " Warning: could not read existing list traits file "
+                        + outFile.getAbsolutePath() + ": " + e.getMessage());
+            }
+        }
+        merged.addAll(newSections);
+        return merged;
     }
 
     private record CandidateSection(boolean exactNameMatch, int populatedCount, Map<String, Object> section) {
@@ -333,15 +374,17 @@ public class ListTraitsFetcher {
             hasMore = page.size() == PAGE_SIZE;
 
             for (Map<String, Object> row : page) {
-                List<Map<String, String>> kvpValues = (List<Map<String, String>>) row.get("kvpValues");
-                if (kvpValues == null || kvpValues.isEmpty()) {
+                Object rawKvps = row.get("kvpValues");
+                if (!(rawKvps instanceof List<?> kvpList) || kvpList.isEmpty()) {
                     continue;
                 }
 
                 Map<String, String> rawKvp = new LinkedHashMap<>();
-                for (Map<String, String> kvp : kvpValues) {
-                    String k = kvp.get("key");
-                    String v = kvp.get("value");
+                for (Object kvpObj : kvpList) {
+                    if (!(kvpObj instanceof Map<?, ?> kvp)) continue;
+                    String k = Objects.toString(kvp.get("key"), "");
+                    Object rawV = kvp.get("value");
+                    String v = rawV != null ? rawV.toString() : null;
                     if (StringUtils.isNotBlank(k) && v != null) {
                         rawKvp.putIfAbsent(k, v.trim());
                     }

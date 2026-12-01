@@ -134,6 +134,9 @@ function TraitsView({result, isMobile}: MapViewProps) {
             return;
         }
 
+        const controller = new AbortController();
+        let cancelled = false;
+
         setLoadingCounts(true);
         setErrorMessageCounts('');
         setNoAusTraitsData(false);
@@ -141,13 +144,15 @@ function TraitsView({result, isMobile}: MapViewProps) {
         setTraitsTaxon('');
 
         const countUrl = getTraitsPath('austraits', '_count.json');
-        fetch(countUrl).then((response) => {
+        fetch(countUrl, { signal: controller.signal }).then((response) => {
+            if (cancelled) return null;
             if (!response.ok) {
                 setNoAusTraitsData(true);
                 return null;
             }
             return response.json();
         }).then((data) => {
+            if (cancelled) return;
             if (data && data.length > 0) {
                 setTraitsTaxon(data[0].taxon);
                 setTraitsText(data[0].explanation);
@@ -155,11 +160,14 @@ function TraitsView({result, isMobile}: MapViewProps) {
                 setNoAusTraitsData(true);
             }
         }).catch((error) => {
+            if (cancelled || error?.name === 'AbortError') return;
             setErrorMessageCounts(
                 'Traits counts - ' + error + ' - ' + countUrl
             );
         }).finally(() => {
-            setLoadingCounts(false);
+            if (!cancelled) {
+                setLoadingCounts(false);
+            }
         });
 
         setLoadingSummary(true);
@@ -168,13 +176,13 @@ function TraitsView({result, isMobile}: MapViewProps) {
         setHasMoreValues(false);
 
         const summaryUrl = getTraitsPath('austraits', '_summary.json');
-        fetch(summaryUrl).then((response) => {
-            if (!response.ok) {
+        fetch(summaryUrl, { signal: controller.signal }).then((response) => {
+            if (cancelled || !response.ok) {
                 return null;
             }
             return response.json();
         }).then((data) => {
-            if (!data) return;
+            if (cancelled || !data) return;
             let hasMore = false;
             if (data?.categorical_traits) {
                 data.categorical_traits.forEach((item: Record<string, any>) => {
@@ -186,9 +194,12 @@ function TraitsView({result, isMobile}: MapViewProps) {
                 setTraits(data);
             }
         }).catch((error) => {
+            if (cancelled || error?.name === 'AbortError') return;
             setErrorMessageSummary('Traits summary - ' + error + ' - ' + summaryUrl);
         }).finally(() => {
-            setLoadingSummary(false);
+            if (!cancelled) {
+                setLoadingSummary(false);
+            }
         });
 
         setLoadingLists(true);
@@ -199,13 +210,15 @@ function TraitsView({result, isMobile}: MapViewProps) {
         setExpandedTraitKeys({});
 
         const listsUrl = getTraitsPath('lists', '.json');
-        fetch(listsUrl).then((response) => {
+        fetch(listsUrl, { signal: controller.signal }).then((response) => {
+            if (cancelled) return null;
             if (!response.ok) {
                 setNoListTraitsData(true);
                 return null;
             }
             return response.json();
         }).then((data) => {
+            if (cancelled) return;
             if (Array.isArray(data) && data.length > 0) {
                 setListTraits(data);
                 const metadataIds = Array.from(new Set(
@@ -213,10 +226,10 @@ function TraitsView({result, isMobile}: MapViewProps) {
                 ));
                 metadataIds.forEach((metadataId) => {
                     const metaUrl = import.meta.env.VITE_TAXON_TRAITS_URL + '/lists/metadata/' + encodeURIComponent(metadataId) + '.json';
-                    fetch(metaUrl)
-                        .then((res) => (res.ok ? res.json() : null))
+                    fetch(metaUrl, { signal: controller.signal })
+                        .then((res) => (!cancelled && res.ok ? res.json() : null))
                         .then((metaData) => {
-                            if (metaData && typeof metaData === 'object') {
+                            if (!cancelled && metaData && typeof metaData === 'object') {
                                 setListMetadata((prev) => ({...prev, [metadataId]: metaData}));
                             }
                         })
@@ -228,10 +241,18 @@ function TraitsView({result, isMobile}: MapViewProps) {
                 setNoListTraitsData(true);
             }
         }).catch((error) => {
+            if (cancelled || error?.name === 'AbortError') return;
             setErrorMessageLists('List traits - ' + error + ' - ' + listsUrl);
         }).finally(() => {
-            setLoadingLists(false);
+            if (!cancelled) {
+                setLoadingLists(false);
+            }
         });
+
+        return () => {
+            cancelled = true;
+            controller.abort();
+        };
     }, [result]);
 
     function explanation(txt: string, taxon: string) {
