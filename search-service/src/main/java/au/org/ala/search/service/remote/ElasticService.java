@@ -2153,7 +2153,7 @@ public class ElasticService {
 
     static final String MISSING_BUCKET_VALUE = "__MISSING__";
     static final int MAX_HIERARCHICAL_FACET_DEPTH = 4;
-    static final int[] HIERARCHICAL_FACET_SIZES = {20, 15, 10};
+    static final int[] HIERARCHICAL_FACET_SIZES = {10, 15, 15};
 
     private record HierarchicalFacetSpec(String fieldName, String[] levels) {}
 
