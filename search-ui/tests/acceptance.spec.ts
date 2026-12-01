@@ -1178,6 +1178,12 @@ test.describe('Species page - Traits tab', () => {
         await bodyLengthRow.getByRole('button', { name: 'Details for Body length average' }).click();
         await expect(page.locator('tr[data-trait-details="Body_length_average"]')).toContainText('Average length of body from tip of bill to tip of tail, in centimetres');
 
+        await page.getByRole('button', { name: 'Show all trait details' }).click();
+        await expect(page.locator('tr[data-trait-details="Population_description"]')).toContainText('Summary of the Australian population status');
+        await expect(page.locator('tr[data-trait-details="Feeding_habitat_Terrestrial_Arid_shrubland"]')).toBeVisible();
+        await page.getByRole('button', { name: 'Hide all trait details' }).click();
+        await expect(page.locator('tr[data-trait-details]')).toHaveCount(0);
+
         const brainMassRow = page.locator('tr[data-trait-key="Brain_mass"]');
         await expect(brainMassRow.locator('td').nth(1)).toHaveText('NAV');
 

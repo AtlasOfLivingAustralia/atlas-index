@@ -78,6 +78,24 @@ function TraitInfoIcon({title, className}: {title?: string; className?: string})
     );
 }
 
+// Expand/collapse icon from collecticons-lib (MIT)
+function ExpandCollapseIcon({className}: {className?: string}) {
+    return (
+        <svg
+            aria-hidden="true"
+            focusable="false"
+            className={className}
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 16 16"
+        >
+            <path
+                fill="currentColor"
+                d="M4.414,15.414L8,11.828L11.586,15.414L13,14L8,9L3,14L4.414,15.414ZM11.586,0.586L8,4.172L4.414,0.586L3,2L8,7L13,2L11.586,0.586Z"
+            />
+        </svg>
+    );
+}
+
 function TraitsView({result, isMobile}: MapViewProps) {
     const [traitsText, setTraitsText] = useState<string>('');
     const [traitsTaxon, setTraitsTaxon] = useState<string>('');
@@ -237,6 +255,16 @@ function TraitsView({result, isMobile}: MapViewProps) {
                     </React.Fragment>
                 ))}
             </span>
+        );
+    }
+
+    function hasTraitDetails(meta?: FieldMetadata): boolean {
+        return Boolean(
+            meta?.Definition ||
+            meta?.Field_codes ||
+            meta?.Explanation_of_field_factor_codes ||
+            meta?.Source_of_data ||
+            meta?.Notes
         );
     }
 
@@ -614,6 +642,29 @@ function TraitsView({result, isMobile}: MapViewProps) {
                     : 0;
                 const hasAbout = Boolean(sourceConfig?.aboutParagraphs?.length);
                 const hasDownload = Boolean(sourceConfig?.downloadUrl);
+                const expandableRowKeys = (section.traits || [])
+                    .filter((item) => hasTraitDetails(item.key ? metaMap[item.key] : undefined))
+                    .map((item) => `${section.dataResourceUid || sectionIdx}:${item.key || item.name}`);
+                const allExpanded = expandableRowKeys.length > 0 && expandableRowKeys.every((k) => Boolean(expandedTraitKeys[k]));
+                const toggleAllButton = expandableRowKeys.length > 0 ? (
+                    <button
+                        type="button"
+                        className={`btn btn-link p-0 ${classes.traitsToggleAllButton}`}
+                        aria-expanded={allExpanded}
+                        onClick={() => setExpandedTraitKeys((prev) => {
+                            const next = {...prev};
+                            const target = !allExpanded;
+                            expandableRowKeys.forEach((k) => {
+                                next[k] = target;
+                            });
+                            return next;
+                        })}
+                    >
+                        <ExpandCollapseIcon className={classes.traitsExpandCollapseIcon} />
+                        {allExpanded ? 'Hide all trait details' : 'Show all trait details'}
+                        <TraitInfoIcon className={classes.traitsInfoIcon} />
+                    </button>
+                ) : null;
 
                 return (
                 <div key={section.dataResourceUid || sectionIdx}>
@@ -661,10 +712,22 @@ function TraitsView({result, isMobile}: MapViewProps) {
                             )}
                         </div>
                     )}
+                    {!(hasCategories && groupedTraits[0]?.category) && toggleAllButton && (
+                        <div className={classes.traitsToggleAllBar}>
+                            {toggleAllButton}
+                        </div>
+                    )}
                     {groupedTraits.map((group, groupIdx) => (
                         <React.Fragment key={group.category || groupIdx}>
                             {hasCategories && group.category && (
-                                <h2 className={classes.traitsSectionTitle}>{group.category}</h2>
+                                groupIdx === 0 && toggleAllButton ? (
+                                    <div className={classes.traitsFirstSectionHeader}>
+                                        <h2 className={classes.traitsSectionTitle}>{group.category}</h2>
+                                        {toggleAllButton}
+                                    </div>
+                                ) : (
+                                    <h2 className={classes.traitsSectionTitle}>{group.category}</h2>
+                                )
                             )}
                             <div className="table-responsive" tabIndex={0} role="region" aria-label={group.category || section.title}>
                                 <table className={`table table-striped ${classes.traitsListTable}`} style={textStyle}>
@@ -678,13 +741,7 @@ function TraitsView({result, isMobile}: MapViewProps) {
                                     {group.items.map((item, idx) => {
                                         const traitKey = item.key || item.name;
                                         const meta = item.key ? metaMap[item.key] : undefined;
-                                        const hasDetails = Boolean(
-                                            meta?.Definition ||
-                                            meta?.Field_codes ||
-                                            meta?.Explanation_of_field_factor_codes ||
-                                            meta?.Source_of_data ||
-                                            meta?.Notes
-                                        );
+                                        const hasDetails = hasTraitDetails(meta);
                                         const rowKey = `${section.dataResourceUid || sectionIdx}:${traitKey}`;
                                         const isExpanded = Boolean(expandedTraitKeys[rowKey]);
 

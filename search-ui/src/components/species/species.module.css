@@ -236,6 +236,45 @@
     vertical-align: -2px;
 }
 
+.traitsExpandCollapseIcon {
+    display: inline-block;
+    height: 14px;
+    width: 14px;
+}
+
+.traitsFirstSectionHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 52px 0 15px;
+}
+
+.traitsFirstSectionHeader .traitsSectionTitle {
+    margin: 0;
+}
+
+.traitsToggleAllBar {
+    display: flex;
+    justify-content: flex-end;
+    margin: 24px 0 12px;
+}
+
+.traitsToggleAllButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: #212121;
+    text-decoration: underline;
+}
+
+.traitsToggleAllButton:hover,
+.traitsToggleAllButton:focus-visible {
+    color: #000;
+}
+
 .traitsFootnote {
     display: block;
     margin-bottom: 30px;
@@ -312,6 +351,14 @@
         color: #212121;
         font-size: 18px;
         line-height: 24px;
+    }
+
+    .traitsFirstSectionHeader {
+        margin: 15px 0;
+    }
+
+    .traitsFirstSectionHeader .traitsSectionTitle {
+        margin: 0;
     }
 
     .traitsFootnote {
