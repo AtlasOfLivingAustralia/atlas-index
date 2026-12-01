@@ -1096,6 +1096,13 @@ test.describe('Species page - Traits tab', () => {
         await waitForContent(page);
 
         await expect(page.getByRole('heading', { name: 'Biological, ecological, conservation, and legal information for all species and subspecies of Australian bird' })).toBeVisible();
+        await expect(page.locator('text=About this dataset')).toBeVisible();
+        await expect(page.locator('text=There are 6 traits available for')).toBeVisible();
+        await expect(page.locator('text=(with data for 224 further traits)')).toBeVisible();
+        await expect(page.getByRole('img', { name: 'info' })).toBeVisible();
+        const downloadSourceLink = page.getByRole('link', { name: 'Download from source' });
+        await expect(downloadSourceLink).toBeVisible();
+        await expect(downloadSourceLink).toHaveAttribute('href', 'https://figshare.com/articles/dataset/Australian_Bird_Data_Version_1_Excel_file_of_data_metadata_and_references/1556178');
         await expect(page.getByRole('heading', { name: 'Population' })).toBeVisible();
         await expect(page.getByRole('heading', { name: 'Morphology' })).toBeVisible();
 
@@ -1112,6 +1119,15 @@ test.describe('Species page - Traits tab', () => {
 
         const brainMassRow = page.locator('tr[data-trait-key="Brain_mass"]');
         await expect(brainMassRow.locator('td').nth(1)).toHaveText('NAV');
+
+        const clutchSizeRow = page.locator('tr[data-trait-key="Clutch_size_min"]');
+        await expect(clutchSizeRow.locator('td').nth(1)).toHaveText('1');
+
+        const aridShrublandRow = page.locator('tr[data-trait-key="Feeding_habitat_Terrestrial_Arid_shrubland"]');
+        await expect(aridShrublandRow.locator('td').nth(1)).toHaveText('1 (Yes)');
+
+        const rainforestRow = page.locator('tr[data-trait-key="Feeding_habitat_Terrestrial_Rainforest"]');
+        await expect(rainforestRow.locator('td').nth(1)).toHaveText('0 (No)');
 
         const popNameColWidth = (await page.locator('[role="region"][aria-label="Population"] thead th').first().boundingBox())!.width;
         const morphNameColWidth = (await page.locator('[role="region"][aria-label="Morphology"] thead th').first().boundingBox())!.width;

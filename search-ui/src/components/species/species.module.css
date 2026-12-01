@@ -208,11 +208,30 @@
 }
 
 .traitsListTable thead th:first-child {
-    width: 65%;
+    width: 50%;
 }
 
 .traitsListTable thead th:nth-child(2) {
-    width: 35%;
+    width: 50%;
+}
+
+.traitsInfoButton {
+    color: #000;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.traitsInfoButton:hover,
+.traitsInfoButton:focus-visible {
+    color: #000;
+    opacity: 0.75;
+}
+
+.traitsInfoIcon {
+    color: #000;
+    height: 18px;
+    width: 18px;
+    vertical-align: -0.15em;
 }
 
 .traitsFootnote {
@@ -305,11 +324,11 @@
     }
 
     .traitsListTable thead th:first-child {
-        width: 60%;
+        width: 50%;
     }
 
     .traitsListTable thead th:nth-child(2) {
-        width: 40%;
+        width: 50%;
     }
 }
 

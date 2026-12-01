@@ -1,0 +1,12 @@
+{
+    "dr5222": {
+        "aboutTitle": "About this dataset",
+        "totalDatabaseTraits": 230,
+        "aboutParagraphs": [
+            "There are {populatedCount} traits available for {taxon} (with data for {furtherCount} further traits) in the *Biological, ecological, conservation, and legal information for all species and subspecies of Australian bird* database. These are accessible at https://doi.org/10.1038/sdata.2015.61.",
+            "Further metadata for each trait, including definition, unit of measurement and available categories is available using the (i) icon."
+        ],
+        "downloadUrl": "https://doi.org/10.6084/m9.figshare.1499292_D8",
+        "downloadLabel": "Download from source"
+    }
+}

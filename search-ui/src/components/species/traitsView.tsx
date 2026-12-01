@@ -7,6 +7,7 @@
 import {DownloadIcon, FlaggedAlert, FontAwesomeIconLite, InfoBox} from '@ala/common-ui';
 import {faCircleInfo} from '@fortawesome/free-solid-svg-icons';
 import React, {useEffect, useState} from 'react';
+import listTraitSourcesConfig from '../../config/listTraitSources.json';
 import FormatName from '../nameUtils/formatName.tsx';
 import classes from './species.module.css';
 
@@ -43,6 +44,16 @@ interface FieldMetadata {
     Notes?: string;
     [key: string]: string | undefined;
 }
+
+interface ListTraitSourceConfig {
+    aboutTitle?: string;
+    totalDatabaseTraits?: number;
+    aboutParagraphs?: string[];
+    downloadUrl?: string;
+    downloadLabel?: string;
+}
+
+const listTraitSources: Record<string, ListTraitSourceConfig> = listTraitSourcesConfig;
 
 function TraitsView({result, isMobile}: MapViewProps) {
     const [traitsText, setTraitsText] = useState<string>('');
@@ -206,14 +217,83 @@ function TraitsView({result, isMobile}: MapViewProps) {
         );
     }
 
+    function isBinaryField(fieldCodes?: string): boolean {
+        if (!fieldCodes) return false;
+        const codes = fieldCodes.split('/').map((c) => c.trim());
+        return codes.includes('1') && codes.includes('0') && !codes.includes('2');
+    }
+
+    function formatListTraitValue(value: string, meta?: FieldMetadata): string {
+        const trimmed = value.trim();
+        if (isBinaryField(meta?.Field_codes)) {
+            if (trimmed === '1') return '1 (Yes)';
+            if (trimmed === '0') return '0 (No)';
+        }
+        const units = meta?.Units?.trim();
+        const isMissingCode = /^(na|nav)$/i.test(trimmed);
+        return units && !isMissingCode ? `${value} ${units}` : value;
+    }
+
     function renderReferenceText(reference: string) {
         const urlRegex = /(https?:\/\/[^\s]+)/g;
         return reference.split(urlRegex).map((part, index) => {
             if (part.match(/^https?:\/\//)) {
+                const trimmedUrl = part.replace(/[.,;)]+$/, '');
+                const trailing = part.slice(trimmedUrl.length);
                 return (
-                    <a key={index} className={classes.speciesLink} href={part} target="_blank" rel="noreferrer">
-                        {part}
-                    </a>
+                    <React.Fragment key={index}>
+                        <a className={classes.speciesLink} href={trimmedUrl} target="_blank" rel="noreferrer">
+                            {trimmedUrl}
+                        </a>
+                        {trailing}
+                    </React.Fragment>
+                );
+            }
+            return <React.Fragment key={index}>{part}</React.Fragment>;
+        });
+    }
+
+    function renderSourceParagraph(
+        template: string,
+        counts: { populatedCount: number; furtherCount: number; totalCount: number }
+    ) {
+        const text = template
+            .replace(/\{populatedCount\}/g, String(counts.populatedCount))
+            .replace(/\{furtherCount\}/g, String(counts.furtherCount))
+            .replace(/\{totalCount\}/g, String(counts.totalCount));
+
+        const tokenRegex = /(\{taxon\}|\(i\)|\*[^*]+\*|https?:\/\/[^\s]+)/g;
+        return text.split(tokenRegex).map((part, index) => {
+            if (part === '{taxon}') {
+                return (
+                    <React.Fragment key={index}>
+                        {result?.name ? <FormatName name={result.name} rankId={result?.rankID} /> : 'this taxon'}
+                    </React.Fragment>
+                );
+            }
+            if (part === '(i)') {
+                return (
+                    <FontAwesomeIconLite
+                        key={index}
+                        icon={faCircleInfo}
+                        className={classes.traitsInfoIcon}
+                        title="info"
+                    />
+                );
+            }
+            if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+                return <em key={index}>{part.slice(1, -1)}</em>;
+            }
+            if (part.match(/^https?:\/\//)) {
+                const trimmedUrl = part.replace(/[.,;)]+$/, '');
+                const trailing = part.slice(trimmedUrl.length);
+                return (
+                    <React.Fragment key={index}>
+                        <a className={classes.speciesLink} style={textStyle} href={trimmedUrl} target="_blank" rel="noreferrer">
+                            {trimmedUrl}
+                        </a>
+                        {trailing}
+                    </React.Fragment>
                 );
             }
             return <React.Fragment key={index}>{part}</React.Fragment>;
@@ -502,6 +582,16 @@ function TraitsView({result, isMobile}: MapViewProps) {
                 });
 
                 const hasCategories = groupedTraits.some((g) => g.category !== '');
+                const sourceConfig = listTraitSources[section.dataResourceUid];
+                const totalCount = (section.traits || []).length;
+                const populatedCount = (section.traits || []).filter(
+                    (t) => t.value && !/^(na|nav)$/i.test(t.value.trim())
+                ).length;
+                const furtherCount = sourceConfig?.totalDatabaseTraits
+                    ? Math.max(0, sourceConfig.totalDatabaseTraits - populatedCount)
+                    : 0;
+                const hasAbout = Boolean(sourceConfig?.aboutParagraphs?.length);
+                const hasDownload = Boolean(sourceConfig?.downloadUrl);
 
                 return (
                 <div key={section.dataResourceUid || sectionIdx}>
@@ -512,6 +602,43 @@ function TraitsView({result, isMobile}: MapViewProps) {
                         }}/>
                     )}
                     <h1 className={classes.traitsTitle}>{section.title}</h1>
+                    {(hasAbout || hasDownload) && (
+                        <div className={classes.traitsColumns}>
+                            {hasAbout && (
+                                <div className={isMobile ? "" : classes.traitsFlexibleColumn}>
+                                    <InfoBox
+                                        size={isMobile ? 14 : 16}
+                                        lineHeight={isMobile ? 20 : 24}
+                                        icon={faCircleInfo}
+                                        title={sourceConfig.aboutTitle || 'About this dataset'}
+                                        content={<>
+                                            {sourceConfig.aboutParagraphs!.map((paragraph, pIdx) => (
+                                                <p
+                                                    key={pIdx}
+                                                    style={{ margin: pIdx === 0 ? 0 : '12px 0 0 0' }}
+                                                >
+                                                    {renderSourceParagraph(paragraph, { populatedCount, furtherCount, totalCount })}
+                                                </p>
+                                            ))}
+                                        </>}
+                                    />
+                                </div>
+                            )}
+                            {hasDownload && (
+                                <div className={isMobile ? "" : `${classes.traitsFixedColumn} d-flex align-items-start justify-content-end`}>
+                                    <a
+                                        className={`btn ala-btn-primary ${classes.traitsDownloadButton}`}
+                                        href={sourceConfig.downloadUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        {sourceConfig.downloadLabel || 'Download from source'}
+                                        <DownloadIcon size="14" className={classes.traitsDownloadIcon}/>
+                                    </a>
+                                </div>
+                            )}
+                        </div>
+                    )}
                     {groupedTraits.map((group, groupIdx) => (
                         <React.Fragment key={group.category || groupIdx}>
                             {hasCategories && group.category && (
@@ -529,8 +656,6 @@ function TraitsView({result, isMobile}: MapViewProps) {
                                     {group.items.map((item, idx) => {
                                         const traitKey = item.key || item.name;
                                         const meta = item.key ? metaMap[item.key] : undefined;
-                                        const units = meta?.Units?.trim();
-                                        const isMissingCode = /^(na|nav)$/i.test(item.value.trim());
                                         const hasDetails = Boolean(
                                             meta?.Definition ||
                                             meta?.Field_codes ||
@@ -549,7 +674,7 @@ function TraitsView({result, isMobile}: MapViewProps) {
                                                         {hasDetails && (
                                                             <button
                                                                 type="button"
-                                                                className="btn btn-link btn-sm p-0 ms-2 align-baseline"
+                                                                className={`btn btn-link p-0 ms-2 align-baseline ${classes.traitsInfoButton}`}
                                                                 aria-expanded={isExpanded}
                                                                 aria-label={`Details for ${item.name}`}
                                                                 onClick={() => setExpandedTraitKeys((prev) => ({
@@ -557,13 +682,12 @@ function TraitsView({result, isMobile}: MapViewProps) {
                                                                     [rowKey]: !prev[rowKey],
                                                                 }))}
                                                             >
-                                                                <FontAwesomeIconLite icon={faCircleInfo} />
+                                                                <FontAwesomeIconLite icon={faCircleInfo} className={classes.traitsInfoIcon} />
                                                             </button>
                                                         )}
                                                     </td>
                                                     <td>
-                                                        {item.value}
-                                                        {units && !isMissingCode ? ` ${units}` : ''}
+                                                        {formatListTraitValue(item.value, meta)}
                                                     </td>
                                                 </tr>
                                                 {hasDetails && isExpanded && (

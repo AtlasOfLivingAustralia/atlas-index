@@ -10,7 +10,10 @@
             { "key": "Population_description", "name": "Population description", "value": "Core" },
             { "key": "Body_length_average", "name": "Body length average", "value": "37.5" },
             { "key": "Body_mass_average", "name": "Body mass average", "value": "430" },
-            { "key": "Brain_mass", "name": "Brain mass", "value": "NAV" }
+            { "key": "Brain_mass", "name": "Brain mass", "value": "NAV" },
+            { "key": "Clutch_size_min", "name": "Clutch size min", "value": "1" },
+            { "key": "Feeding_habitat_Terrestrial_Arid_shrubland", "name": "Feeding habitat Terrestrial Arid shrubland", "value": "1" },
+            { "key": "Feeding_habitat_Terrestrial_Rainforest", "name": "Feeding habitat Terrestrial Rainforest", "value": "0" }
         ]
     }
 ]
