@@ -1102,7 +1102,7 @@ test.describe('Species page - Traits tab', () => {
         await expect(page.getByRole('img', { name: 'info' })).toBeVisible();
         const downloadSourceLink = page.getByRole('link', { name: 'Download from source' });
         await expect(downloadSourceLink).toBeVisible();
-        await expect(downloadSourceLink).toHaveAttribute('href', 'https://figshare.com/articles/dataset/Australian_Bird_Data_Version_1_Excel_file_of_data_metadata_and_references/1556178');
+        await expect(downloadSourceLink).toHaveAttribute('href', 'https://doi.org/10.6084/m9.figshare.1499292_D8');
         await expect(page.getByRole('heading', { name: 'Population' })).toBeVisible();
         await expect(page.getByRole('heading', { name: 'Morphology' })).toBeVisible();
 
@@ -1124,10 +1124,10 @@ test.describe('Species page - Traits tab', () => {
         await expect(clutchSizeRow.locator('td').nth(1)).toHaveText('1');
 
         const aridShrublandRow = page.locator('tr[data-trait-key="Feeding_habitat_Terrestrial_Arid_shrubland"]');
-        await expect(aridShrublandRow.locator('td').nth(1)).toHaveText('1 (Yes)');
+        await expect(aridShrublandRow.locator('td').nth(1)).toHaveText('Yes (1)');
 
         const rainforestRow = page.locator('tr[data-trait-key="Feeding_habitat_Terrestrial_Rainforest"]');
-        await expect(rainforestRow.locator('td').nth(1)).toHaveText('0 (No)');
+        await expect(rainforestRow.locator('td').nth(1)).toHaveText('No (0)');
 
         const popNameColWidth = (await page.locator('[role="region"][aria-label="Population"] thead th').first().boundingBox())!.width;
         const morphNameColWidth = (await page.locator('[role="region"][aria-label="Morphology"] thead th').first().boundingBox())!.width;

@@ -216,7 +216,7 @@
 }
 
 .traitsInfoButton {
-    color: #000;
+    color: #212121;
     line-height: 1;
     text-decoration: none;
 }
@@ -228,10 +228,11 @@
 }
 
 .traitsInfoIcon {
-    color: #000;
-    height: 18px;
-    width: 18px;
-    vertical-align: -0.15em;
+    display: inline-block;
+    color: #212121;
+    height: 14px;
+    width: 14px;
+    vertical-align: -2px;
 }
 
 .traitsFootnote {

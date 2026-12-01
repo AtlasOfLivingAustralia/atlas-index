@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import {DownloadIcon, FlaggedAlert, FontAwesomeIconLite, InfoBox} from '@ala/common-ui';
+import {DownloadIcon, FlaggedAlert, InfoBox} from '@ala/common-ui';
 import {faCircleInfo} from '@fortawesome/free-solid-svg-icons';
 import React, {useEffect, useState} from 'react';
 import listTraitSourcesConfig from '../../config/listTraitSources.json';
@@ -54,6 +54,29 @@ interface ListTraitSourceConfig {
 }
 
 const listTraitSources: Record<string, ListTraitSourceConfig> = listTraitSourcesConfig;
+
+const SANS_SERIF_CIRCLE_INFO_PATH = 'M7 0a7 7 0 1 1 0 14A7 7 0 0 1 7 0ZM6 3v2h2V3H6Zm0 3v5h2V6H6Z';
+const sansSerifCircleInfoIcon = {
+    prefix: 'fas',
+    iconName: 'circle-info',
+    icon: [14, 14, [], '', SANS_SERIF_CIRCLE_INFO_PATH],
+};
+
+function TraitInfoIcon({title, className}: {title?: string; className?: string}) {
+    return (
+        <svg
+            aria-hidden={title ? undefined : 'true'}
+            role={title ? 'img' : undefined}
+            focusable="false"
+            className={className}
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 14 14"
+        >
+            {title && <title>{title}</title>}
+            <path fill="currentColor" d={SANS_SERIF_CIRCLE_INFO_PATH} />
+        </svg>
+    );
+}
 
 function TraitsView({result, isMobile}: MapViewProps) {
     const [traitsText, setTraitsText] = useState<string>('');
@@ -226,8 +249,8 @@ function TraitsView({result, isMobile}: MapViewProps) {
     function formatListTraitValue(value: string, meta?: FieldMetadata): string {
         const trimmed = value.trim();
         if (isBinaryField(meta?.Field_codes)) {
-            if (trimmed === '1') return '1 (Yes)';
-            if (trimmed === '0') return '0 (No)';
+            if (trimmed === '1') return 'Yes (1)';
+            if (trimmed === '0') return 'No (0)';
         }
         const units = meta?.Units?.trim();
         const isMissingCode = /^(na|nav)$/i.test(trimmed);
@@ -273,9 +296,8 @@ function TraitsView({result, isMobile}: MapViewProps) {
             }
             if (part === '(i)') {
                 return (
-                    <FontAwesomeIconLite
+                    <TraitInfoIcon
                         key={index}
-                        icon={faCircleInfo}
                         className={classes.traitsInfoIcon}
                         title="info"
                     />
@@ -609,7 +631,7 @@ function TraitsView({result, isMobile}: MapViewProps) {
                                     <InfoBox
                                         size={isMobile ? 14 : 16}
                                         lineHeight={isMobile ? 20 : 24}
-                                        icon={faCircleInfo}
+                                        icon={sansSerifCircleInfoIcon}
                                         title={sourceConfig.aboutTitle || 'About this dataset'}
                                         content={<>
                                             {sourceConfig.aboutParagraphs!.map((paragraph, pIdx) => (
@@ -682,7 +704,7 @@ function TraitsView({result, isMobile}: MapViewProps) {
                                                                     [rowKey]: !prev[rowKey],
                                                                 }))}
                                                             >
-                                                                <FontAwesomeIconLite icon={faCircleInfo} className={classes.traitsInfoIcon} />
+                                                                <TraitInfoIcon className={classes.traitsInfoIcon} />
                                                             </button>
                                                         )}
                                                     </td>
