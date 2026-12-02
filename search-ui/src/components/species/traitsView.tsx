@@ -7,6 +7,7 @@
 import {DownloadIcon, FlaggedAlert, InfoBox} from '@ala/common-ui';
 import {faCircleInfo} from '@fortawesome/free-solid-svg-icons';
 import React, {useEffect, useState} from 'react';
+import {FormattedMessage, useIntl} from 'react-intl';
 import listTraitSourcesConfig from '../../config/listTraitSources.json';
 import FormatName from '../nameUtils/formatName.tsx';
 import classes from './species.module.css';
@@ -45,11 +46,19 @@ interface FieldMetadata {
     [key: string]: string | undefined;
 }
 
+interface ListTraitSourceMessage {
+    id: string;
+    defaultMessage: string;
+}
+
 interface ListTraitSourceConfig {
+    aboutTitleId?: string;
     aboutTitle?: string;
     totalDatabaseTraits?: number;
-    aboutParagraphs?: string[];
+    aboutReferenceUrl?: string;
+    aboutParagraphs?: ListTraitSourceMessage[];
     downloadUrl?: string;
+    downloadLabelId?: string;
     downloadLabel?: string;
 }
 
@@ -97,6 +106,7 @@ function ExpandCollapseIcon({className}: {className?: string}) {
 }
 
 function TraitsView({result, isMobile}: MapViewProps) {
+    const intl = useIntl();
     const [traitsText, setTraitsText] = useState<string>('');
     const [traitsTaxon, setTraitsTaxon] = useState<string>('');
     const [hasMoreValues, setHasMoreValues] = useState(false);
@@ -210,47 +220,62 @@ function TraitsView({result, isMobile}: MapViewProps) {
         setExpandedTraitKeys({});
 
         const listsUrl = getTraitsPath('lists', '.json');
-        fetch(listsUrl, { signal: controller.signal }).then((response) => {
-            if (cancelled) return null;
-            if (response.status === 404) {
-                setNoListTraitsData(true);
-                return null;
-            }
-            if (!response.ok) {
-                throw new Error('HTTP ' + response.status);
-            }
-            return response.json();
-        }).then((data) => {
-            if (cancelled) return;
-            if (Array.isArray(data) && data.length > 0) {
-                setListTraits(data);
-                const metadataIds = Array.from(new Set(
-                    data.map((s: ListTraitSection) => s.metadataId).filter((id): id is string => Boolean(id))
-                ));
-                metadataIds.forEach((metadataId) => {
-                    const metaUrl = import.meta.env.VITE_TAXON_TRAITS_URL + '/lists/metadata/' + encodeURIComponent(metadataId) + '.json';
-                    fetch(metaUrl, { signal: controller.signal })
-                        .then((res) => (!cancelled && res.ok ? res.json() : null))
-                        .then((metaData) => {
-                            if (!cancelled && metaData && typeof metaData === 'object') {
-                                setListMetadata((prev) => ({...prev, [metadataId]: metaData}));
+        (async () => {
+            try {
+                const response = await fetch(listsUrl, { signal: controller.signal });
+                if (cancelled) return;
+                if (response.status === 404) {
+                    setNoListTraitsData(true);
+                    return;
+                }
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                const data = await response.json();
+                if (cancelled) return;
+                if (Array.isArray(data) && data.length > 0) {
+                    const metadataIds = Array.from(new Set(
+                        data.map((s: ListTraitSection) => s.metadataId).filter((id): id is string => Boolean(id))
+                    ));
+                    const metadataEntries = await Promise.all(
+                        metadataIds.map(async (metadataId): Promise<[string, Record<string, FieldMetadata> | null]> => {
+                            const metaUrl = import.meta.env.VITE_TAXON_TRAITS_URL + '/lists/metadata/' + encodeURIComponent(metadataId) + '.json';
+                            try {
+                                const res = await fetch(metaUrl, { signal: controller.signal });
+                                if (cancelled || !res.ok) {
+                                    return [metadataId, null];
+                                }
+                                const metaData = await res.json();
+                                return [metadataId, metaData && typeof metaData === 'object' ? metaData : null];
+                            } catch (metaError) {
+                                if (!cancelled && (metaError as Error)?.name !== 'AbortError') {
+                                    console.warn('Failed to load trait field metadata:', metaUrl, metaError);
+                                }
+                                return [metadataId, null];
                             }
                         })
-                        .catch(() => {
-                            // Metadata is optional enhancement; ignore fetch failures
-                        });
-                });
-            } else if (data !== null) {
-                setNoListTraitsData(true);
+                    );
+                    if (cancelled) return;
+                    const loadedMetadata: Record<string, Record<string, FieldMetadata>> = {};
+                    metadataEntries.forEach(([metadataId, metaData]) => {
+                        if (metaData) {
+                            loadedMetadata[metadataId] = metaData;
+                        }
+                    });
+                    setListMetadata(loadedMetadata);
+                    setListTraits(data);
+                } else if (data !== null) {
+                    setNoListTraitsData(true);
+                }
+            } catch (error) {
+                if (cancelled || (error as Error)?.name === 'AbortError') return;
+                setErrorMessageLists('List traits - ' + error + ' - ' + listsUrl);
+            } finally {
+                if (!cancelled) {
+                    setLoadingLists(false);
+                }
             }
-        }).catch((error) => {
-            if (cancelled || error?.name === 'AbortError') return;
-            setErrorMessageLists('List traits - ' + error + ' - ' + listsUrl);
-        }).finally(() => {
-            if (!cancelled) {
-                setLoadingLists(false);
-            }
-        });
+        })();
 
         return () => {
             cancelled = true;
@@ -318,52 +343,6 @@ function TraitsView({result, isMobile}: MapViewProps) {
                 return (
                     <React.Fragment key={index}>
                         <a className={classes.speciesLink} href={trimmedUrl} target="_blank" rel="noreferrer">
-                            {trimmedUrl}
-                        </a>
-                        {trailing}
-                    </React.Fragment>
-                );
-            }
-            return <React.Fragment key={index}>{part}</React.Fragment>;
-        });
-    }
-
-    function renderSourceParagraph(
-        template: string,
-        counts: { populatedCount: number; furtherCount: number; totalCount: number }
-    ) {
-        const text = template
-            .replace(/\{populatedCount\}/g, String(counts.populatedCount))
-            .replace(/\{furtherCount\}/g, String(counts.furtherCount))
-            .replace(/\{totalCount\}/g, String(counts.totalCount));
-
-        const tokenRegex = /(\{taxon\}|\(i\)|\*[^*]+\*|https?:\/\/[^\s]+)/g;
-        return text.split(tokenRegex).map((part, index) => {
-            if (part === '{taxon}') {
-                return (
-                    <React.Fragment key={index}>
-                        {result?.name ? <FormatName name={result.name} rankId={result?.rankID} /> : 'this taxon'}
-                    </React.Fragment>
-                );
-            }
-            if (part === '(i)') {
-                return (
-                    <TraitInfoIcon
-                        key={index}
-                        className={classes.traitsInfoIcon}
-                        title="info"
-                    />
-                );
-            }
-            if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
-                return <em key={index}>{part.slice(1, -1)}</em>;
-            }
-            if (part.match(/^https?:\/\//)) {
-                const trimmedUrl = part.replace(/[.,;)]+$/, '');
-                const trailing = part.slice(trimmedUrl.length);
-                return (
-                    <React.Fragment key={index}>
-                        <a className={classes.speciesLink} style={textStyle} href={trimmedUrl} target="_blank" rel="noreferrer">
                             {trimmedUrl}
                         </a>
                         {trailing}
@@ -707,14 +686,42 @@ function TraitsView({result, isMobile}: MapViewProps) {
                                         size={isMobile ? 14 : 16}
                                         lineHeight={isMobile ? 20 : 24}
                                         icon={sansSerifCircleInfoIcon}
-                                        title={sourceConfig.aboutTitle || 'About this dataset'}
+                                        title={intl.formatMessage({
+                                            id: sourceConfig.aboutTitleId || 'traits.list.aboutTitle',
+                                            defaultMessage: sourceConfig.aboutTitle || 'About this dataset',
+                                        })}
                                         content={<>
                                             {sourceConfig.aboutParagraphs!.map((paragraph, pIdx) => (
                                                 <p
-                                                    key={pIdx}
+                                                    key={paragraph.id || pIdx}
                                                     style={{ margin: pIdx === 0 ? 0 : '12px 0 0 0' }}
                                                 >
-                                                    {renderSourceParagraph(paragraph, { populatedCount, furtherCount, totalCount })}
+                                                    <FormattedMessage
+                                                        id={paragraph.id}
+                                                        defaultMessage={paragraph.defaultMessage}
+                                                        values={{
+                                                            populatedCount,
+                                                            furtherCount,
+                                                            totalCount,
+                                                            taxon: result?.name
+                                                                ? <FormatName name={result.name} rankId={result?.rankID} />
+                                                                : 'this taxon',
+                                                            referenceUrl: sourceConfig.aboutReferenceUrl || '',
+                                                            infoIcon: <TraitInfoIcon className={classes.traitsInfoIcon} title="info" />,
+                                                            em: (chunks) => <em>{chunks}</em>,
+                                                            a: (chunks) => sourceConfig.aboutReferenceUrl ? (
+                                                                <a
+                                                                    className={classes.speciesLink}
+                                                                    style={textStyle}
+                                                                    href={sourceConfig.aboutReferenceUrl}
+                                                                    target="_blank"
+                                                                    rel="noreferrer"
+                                                                >
+                                                                    {chunks}
+                                                                </a>
+                                                            ) : <>{chunks}</>,
+                                                        }}
+                                                    />
                                                 </p>
                                             ))}
                                         </>}
@@ -729,7 +736,10 @@ function TraitsView({result, isMobile}: MapViewProps) {
                                         target="_blank"
                                         rel="noreferrer"
                                     >
-                                        {sourceConfig.downloadLabel || 'Download from source'}
+                                        {intl.formatMessage({
+                                            id: sourceConfig.downloadLabelId || 'traits.list.downloadFromSource',
+                                            defaultMessage: sourceConfig.downloadLabel || 'Download from source',
+                                        })}
                                         <DownloadIcon size="14" className={classes.traitsDownloadIcon}/>
                                     </a>
                                 </div>

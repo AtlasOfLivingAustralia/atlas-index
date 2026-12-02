@@ -62,7 +62,14 @@ public class ListTraitsFetcher {
 
             MetadataIndex metadataIndex = MetadataIndex.EMPTY;
             if (!metadataId.isEmpty()) {
-                metadataIndex = fetchMetadata(listsUrl, metadataId, metadataKeyField, metadataLabelField, metadataFields);
+                try {
+                    metadataIndex = fetchMetadata(listsUrl, metadataId, metadataKeyField, metadataLabelField, metadataFields);
+                } catch (IOException e) {
+                    System.err.println(TraitsFetcher.ts() + " Failed to fetch companion metadata list " + metadataId
+                            + " for list " + listId + ": " + e.getMessage() + "; aborting refresh for this list");
+                    TraitsFetcher.errors.incrementAndGet();
+                    continue;
+                }
             }
             Map<String, Map<String, String>> usedMetadataByKey = new LinkedHashMap<>();
 
@@ -93,6 +100,7 @@ public class ListTraitsFetcher {
                         listsUrl + "/ws/speciesListItems/" + listId + "?includeKVP=true&max=" + PAGE_SIZE + "&offset=" + offset);
                 if (itemsJson == null) {
                     System.err.println(TraitsFetcher.ts() + " Missing items page (offset=" + offset + ") for list " + listId + "; aborting refresh for this list");
+                    TraitsFetcher.errors.incrementAndGet();
                     fetchComplete = false;
                     break;
                 }
@@ -443,7 +451,7 @@ public class ListTraitsFetcher {
             String itemsJson = TraitsFetcher.httpGet(
                     listsUrl + "/ws/speciesListItems/" + metadataId + "?includeKVP=true&max=" + PAGE_SIZE + "&offset=" + offset);
             if (itemsJson == null) {
-                break;
+                throw new IOException("Missing metadata items page (offset=" + offset + ") for metadata list " + metadataId);
             }
             List<Map<String, Object>> page = mapper.readValue(itemsJson, List.class);
             offset += PAGE_SIZE;
