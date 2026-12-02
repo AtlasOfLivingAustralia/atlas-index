@@ -46,20 +46,13 @@ interface FieldMetadata {
     [key: string]: string | undefined;
 }
 
-interface ListTraitSourceMessage {
-    id: string;
-    defaultMessage: string;
-}
-
 interface ListTraitSourceConfig {
     aboutTitleId?: string;
-    aboutTitle?: string;
     totalDatabaseTraits?: number;
     aboutReferenceUrl?: string;
-    aboutParagraphs?: ListTraitSourceMessage[];
+    aboutParagraphIds?: string[];
     downloadUrl?: string;
     downloadLabelId?: string;
-    downloadLabel?: string;
 }
 
 const listTraitSources: Record<string, ListTraitSourceConfig> = listTraitSourcesConfig;
@@ -643,7 +636,7 @@ function TraitsView({result, isMobile}: MapViewProps) {
                 const furtherCount = sourceConfig?.totalDatabaseTraits
                     ? Math.max(0, sourceConfig.totalDatabaseTraits - populatedCount)
                     : 0;
-                const hasAbout = Boolean(sourceConfig?.aboutParagraphs?.length);
+                const hasAbout = Boolean(sourceConfig?.aboutParagraphIds?.length);
                 const hasDownload = Boolean(sourceConfig?.downloadUrl);
                 const expandableRowKeys = (section.traits || [])
                     .filter((item) => hasTraitDetails(item.key ? metaMap[item.key] : undefined))
@@ -688,17 +681,15 @@ function TraitsView({result, isMobile}: MapViewProps) {
                                         icon={sansSerifCircleInfoIcon}
                                         title={intl.formatMessage({
                                             id: sourceConfig.aboutTitleId || 'traits.list.aboutTitle',
-                                            defaultMessage: sourceConfig.aboutTitle || 'About this dataset',
                                         })}
                                         content={<>
-                                            {sourceConfig.aboutParagraphs!.map((paragraph, pIdx) => (
+                                            {sourceConfig.aboutParagraphIds!.map((paragraphId, pIdx) => (
                                                 <p
-                                                    key={paragraph.id || pIdx}
+                                                    key={paragraphId}
                                                     style={{ margin: pIdx === 0 ? 0 : '12px 0 0 0' }}
                                                 >
                                                     <FormattedMessage
-                                                        id={paragraph.id}
-                                                        defaultMessage={paragraph.defaultMessage}
+                                                        id={paragraphId}
                                                         values={{
                                                             populatedCount,
                                                             furtherCount,
@@ -738,7 +729,6 @@ function TraitsView({result, isMobile}: MapViewProps) {
                                     >
                                         {intl.formatMessage({
                                             id: sourceConfig.downloadLabelId || 'traits.list.downloadFromSource',
-                                            defaultMessage: sourceConfig.downloadLabel || 'Download from source',
                                         })}
                                         <DownloadIcon size="14" className={classes.traitsDownloadIcon}/>
                                     </a>
