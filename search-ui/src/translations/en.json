@@ -101,8 +101,8 @@
     "taxonomy.kingdom.viruses": "Viruses",
     "taxonomy.kingdom.chromista": "Chromista",
     "taxonomy.kingdom.protista": "Protista",
-    "taxonomy.kingdom.archaea": "Archaea"
-  
+    "taxonomy.kingdom.archaea": "Archaea",
+
     "traits.list.aboutTitle": "About this dataset",
     "traits.list.downloadFromSource": "Download from source",
     "traits.list.dr5222.aboutParagraph1": "There are {populatedCount} traits available for {taxon} (with data for {furtherCount} further traits) in the <em>Biological, ecological, conservation, and legal information for all species and subspecies of Australian bird</em> database. These are accessible at <a>{referenceUrl}</a>.",
