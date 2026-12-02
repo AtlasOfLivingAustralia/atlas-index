@@ -217,7 +217,8 @@ function TraitsView({result, isMobile}: MapViewProps) {
             try {
                 const response = await fetch(listsUrl, { signal: controller.signal });
                 if (cancelled) return;
-                if (response.status === 404) {
+                // S3/CloudFront returns 403 AccessDenied for missing objects when bucket listing is disabled
+                if (response.status === 404 || response.status === 403) {
                     setNoListTraitsData(true);
                     return;
                 }
