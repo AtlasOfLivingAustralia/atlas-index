@@ -25,10 +25,10 @@ import {Container, Nav, Offcanvas, Placeholder} from 'react-bootstrap';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {searchGroupsTemplate} from '../components/search/allView.tsx';
 import {Examples} from '../components/search/examples.tsx';
-import '../components/search/search.css';
 import {toResultTile} from '../components/search/toResultTile.tsx';
 import {Facet, fetchSuggestions, MAX_PAGE, PAGE_SIZE, useGroupSummaries, useTabSearch} from '../components/search/useSearch.ts';
 import featuredPages from '../config/featuredPages.json';
+import classes from './Search.module.css';
 
 type View = 'list' | 'tiles';
 
@@ -65,7 +65,7 @@ function useStoredView(): [View, (view: View) => void] {
 }
 
 function ViewToggle({view, setView}: { view: View, setView: (view: View) => void }) {
-    return <div className="phx-view-toggle" role="group" aria-label="View as">
+    return <div className={classes.viewToggle} role="group" aria-label="View as">
         <span aria-hidden="true">View as</span>
         <ViewButton view="list" active={view === 'list'} onClick={() => setView('list')}/>
         <ViewButton view="tiles" active={view === 'tiles'} onClick={() => setView('tiles')}/>
@@ -78,12 +78,12 @@ function Results({items, groupKey, view, wide = false}: { items: any[], groupKey
     const defn = searchGroupsTemplate[groupKey].defn;
     const layout = isMobile ? 'mobile' : 'desktop';
     if (view === 'tiles') {
-        return <div className={`phx-tiles ${wide ? 'phx-tiles--wide' : ''}`}>
+        return <div className={`${classes.tiles} ${wide ? classes.tilesWide : ''}`}>
             {items.map((item, index) =>
                 <ResultTile key={item.id ?? index} {...toResultTile(item, defn)} layout={layout} size="lg"/>)}
         </div>;
     }
-    return <div className="phx-list">
+    return <div className={classes.list}>
         {items.map((item, index) =>
             <ResultTile key={item.id ?? index} {...toResultTile(item, defn)} layout={layout} size={isMobile || !wide ? 'sm' : 'md'}/>)}
     </div>;
@@ -92,7 +92,7 @@ function Results({items, groupKey, view, wide = false}: { items: any[], groupKey
 function FacetGroup({facet, onToggle}: { facet: Facet, onToggle: (fq: string) => void }) {
     const [expanded, setExpanded] = useState(false);
     const limit = facet.lessNumber && !expanded ? facet.lessNumber : facet.items.length;
-    return <fieldset className="phx-facet">
+    return <fieldset className={classes.facet}>
         <legend>{facet.name}</legend>
         {facet.items.length === 0 && <em>Not supplied</em>}
         {facet.items.slice(0, limit).map(item =>
@@ -139,25 +139,25 @@ function TabResults({query, groupKey}: { query: string, groupKey: string }) {
         setPage(0);
     };
     const refine = <>
-        <h2 className="phx-refine-title">Refine results</h2>
-        {facets.length === 0 && loading && <Placeholder as="div" animation="glow"><Placeholder xs={12} className="phx-placeholder"/></Placeholder>}
+        <h2 className={classes.refineTitle}>Refine results</h2>
+        {facets.length === 0 && loading && <Placeholder as="div" animation="glow"><Placeholder xs={12} className={classes.placeholder}/></Placeholder>}
         {facets.map(facet => <FacetGroup key={facet.name} facet={facet} onToggle={toggle}/>)}
     </>;
 
-    return <div className="phx-layout">
+    return <div className={classes.layout}>
         <aside className="d-none d-lg-block" aria-label="Refine results">{total > 0 && refine}</aside>
         <div aria-busy={loading}>
-            <p className="phx-results-title" role="status">
+            <p className={classes.resultsTitle} role="status">
                 {loading ? 'Searching…' : total > 0
                     ? <>Showing <b>{page * PAGE_SIZE + 1}-{Math.min(total, (page + 1) * PAGE_SIZE)}</b> of <b>{total.toLocaleString()}</b> results for <i>{query}</i></>
                     : <>No results found for <i>{query}</i></>}
             </p>
-            {total > 0 && <div className="phx-toolbar">
+            {total > 0 && <div className={classes.toolbar}>
                 <ViewToggle view={view} setView={setView}/>
                 <Button variant="secondary" arrow={false} icon="filter" className="d-lg-none" onClick={() => setShowRefine(true)}>
                     Refine results
                 </Button>
-                <div className="phx-sort">
+                <div className={classes.sort}>
                     <span className="d-none d-md-inline" aria-hidden="true">Sort by</span>
                     <SortDropdown options={sortOptions} value={sort} onChange={value => {
                         localStorage.setItem('searchSort', value === DEFAULT_SORT ? '' : value);
@@ -167,15 +167,15 @@ function TabResults({query, groupKey}: { query: string, groupKey: string }) {
                 </div>
             </div>}
             {loading && results.length === 0
-                ? <Placeholder as="div" animation="glow"><Placeholder xs={12} className="phx-placeholder"/></Placeholder>
+                ? <Placeholder as="div" animation="glow"><Placeholder xs={12} className={classes.placeholder}/></Placeholder>
                 : <Results items={results} groupKey={groupKey} view={view}/>}
-            {pageCount > 1 && <div className="phx-pagination">
+            {pageCount > 1 && <div className={classes.pagination}>
                 <Pagination page={page + 1} pageCount={pageCount} window={4} onPageChange={number => {
                     setPage(number - 1);
                     window.scrollTo({top: 0, behavior: 'smooth'});
                 }}/>
             </div>}
-            {defn.resourceLinks && <div className="phx-resource-links">
+            {defn.resourceLinks && <div className={classes.resourceLinks}>
                 {/* phoenix Button omits href, so external resource links use the arrow Link. */}
                 {defn.resourceLinks.map(link =>
                     <Link key={link.label} href={link.url} target="_blank" rel="noopener">{link.label}</Link>)}
@@ -194,12 +194,12 @@ function AllResults({query, setTab}: { query: string, setTab: (tab: string) => v
     const total = groups.reduce((sum, group) => sum + group.count, 0);
     return <div aria-busy={loading}>
         {/* Figma "All" has no results heading; keep the count for screen readers. */}
-        <p className={total > 0 && !loading ? 'visually-hidden' : 'phx-results-title'} role="status">
+        <p className={total > 0 && !loading ? 'visually-hidden' : classes.resultsTitle} role="status">
             {loading ? 'Searching…' : total > 0 ? <>Showing results for {query}</> : <>No results found for <i>{query}</i></>}
         </p>
-        {total > 0 && <div className="phx-toolbar"><ViewToggle view={view} setView={setView}/></div>}
-        {groups.map(group => <section key={group.key} className="phx-group" aria-labelledby={`group-${group.key}`}>
-            <div className="phx-group-header">
+        {total > 0 && <div className={classes.toolbar}><ViewToggle view={view} setView={setView}/></div>}
+        {groups.map(group => <section key={group.key} className={classes.group} aria-labelledby={`group-${group.key}`}>
+            <div className={classes.groupHeader}>
                 <h2 id={`group-${group.key}`}>{group.label}</h2>
                 <Link variant="count" size="lg" href={`#tab=${group.key}`} onClick={event => {
                     event.preventDefault();
@@ -255,15 +255,15 @@ export default function Search() {
     const placeholder = intl.formatMessage({id: 'home.searchPlaceholder', defaultMessage: 'Search species, datasets, content and more...'});
 
     return <>
-        <section className={`phx-hero ${query ? 'phx-hero--results' : ''}`}>
+        <section className={`${classes.hero} ${query ? classes.heroResults : ''}`}>
             <Container>
                 <h1>
                     <FormattedMessage id="home.title" defaultMessage="Search {portalName}"
                                       values={{portalName: getPortalName('Atlas of Living Australia')}}/>
                 </h1>
-                <form role="search" className="phx-search" onSubmit={submit}>
+                <form role="search" className={classes.search} onSubmit={submit}>
                     <SearchField
-                        id="phoenix-search"
+                        id="search-input"
                         label={placeholder}
                         placeholder={placeholder}
                         value={text}
@@ -277,7 +277,7 @@ export default function Search() {
                     <SearchButton/>
                 </form>
                 {query
-                    ? <nav className="phx-tabs" aria-label="Result types">
+                    ? <nav className={classes.tabs} aria-label="Result types">
                         <Nav activeKey={activeTab} onSelect={key => key && setTab(key)}>
                             {tabs.map(([key, label]) =>
                                 <Nav.Item key={key}>
@@ -287,23 +287,23 @@ export default function Search() {
                                 </Nav.Item>)}
                         </Nav>
                     </nav>
-                    : <div className="phx-examples">
+                    : <div className={classes.examples}>
                         Try searching for:&nbsp;
                         <Examples asText={true} tab={tab} setQueryAndTab={(value: string, nextTab?: string) => search(value, nextTab || 'all')}/>
                     </div>}
             </Container>
         </section>
         {query ? (
-            <Container className={`phx-results ${activeTab === 'all' ? 'phx-results--all' : ''}`}>
+            <Container className={`${classes.results} ${activeTab === 'all' ? classes.resultsAll : ''}`}>
                 {activeTab === 'all'
                     ? <AllResults query={query} setTab={setTab}/>
                     : <TabResults key={`${activeTab}|${query}`} query={query} groupKey={activeTab}/>}
             </Container>
         ) : (
-            <Container className="phx-results">
+            <Container className={classes.results}>
                 <section aria-labelledby="featured-pages">
-                    <h2 id="featured-pages" className="phx-featured-title">Featured pages</h2>
-                    <div className="phx-tiles phx-tiles--wide">
+                    <h2 id="featured-pages" className={classes.featuredTitle}>Featured pages</h2>
+                    <div className={`${classes.tiles} ${classes.tilesWide}`}>
                         {featuredPages.map(item => (
                             <ResultTile
                                 key={item.url}

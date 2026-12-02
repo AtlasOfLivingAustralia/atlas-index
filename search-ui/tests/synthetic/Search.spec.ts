@@ -149,7 +149,7 @@ test.describe('Examples — clicking a randomly-selected example link', () => {
         await setupSearchPageMocks(page);
         await load(page, BASE_URL);
 
-        const exampleLink = page.locator('.phx-examples a').first();
+        const exampleLink = page.locator('div', { hasText: 'Try searching for:' }).last().locator('a').first();
         await expect(exampleLink).toBeVisible();
         const clickedQuery = (await exampleLink.textContent()) ?? '';
         await exampleLink.click();
@@ -282,7 +282,7 @@ test.describe('Runtime Phoenix brand theming (Living Atlas example theme)', () =
         await expect(activeTab).toHaveCSS('border-bottom-color', purple);
         await expect(activeTab).toHaveCSS('color', purple);
 
-        const facetLegend = page.locator('.phx-facet legend').first();
+        const facetLegend = page.getByRole('complementary', { name: 'Refine results' }).locator('legend').first();
         await expect(facetLegend).toHaveCSS('color', purple);
 
         const nextPageLink = page.locator('.ala-pagination__next .page-link');
@@ -301,7 +301,7 @@ test.describe('ala-combined.css coexistence and layout alignment', () => {
         await expect(mainEl).toHaveCSS('padding-bottom', '0px');
 
         const tabBounds = await page.evaluate(() => {
-            const nav = document.querySelector('.phx-tabs .nav')!;
+            const nav = document.querySelector('nav[aria-label="Result types"] .nav')!;
             const items = nav.querySelectorAll('.nav-item');
             const navRect = nav.getBoundingClientRect();
             const firstRect = items[0].getBoundingClientRect();
@@ -314,7 +314,7 @@ test.describe('ala-combined.css coexistence and layout alignment', () => {
         expect(tabBounds.leftGap).toBeGreaterThan(20);
         expect(Math.abs(tabBounds.leftGap - tabBounds.rightGap)).toBeLessThanOrEqual(2);
 
-        const genusLabel = page.locator('.phx-facet .form-check-label', { hasText: 'Genus (2)' });
+        const genusLabel = page.getByRole('complementary', { name: 'Refine results' }).locator('.form-check-label', { hasText: 'Genus (2)' });
         await expect(genusLabel).toHaveCSS('font-weight', '400');
 
         await genusLabel.click();

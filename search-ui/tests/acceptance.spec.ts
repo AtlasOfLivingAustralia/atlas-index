@@ -168,7 +168,7 @@ test.describe('Search page - GenericView (species tab)', () => {
 
         // 13 total results, pageSize=12 -> "1-12 of 13"
         await expect(page.locator('text=1-12')).toBeVisible();
-        await expect(page.locator('.phx-results-title')).toContainText('of 13 results');
+        await expect(page.locator('main').getByRole('status')).toContainText('of 13 results');
     });
 
     test('selecting a facet re-fetches and narrows results', async ({ page }) => {
@@ -298,7 +298,7 @@ test.describe('Search page - tab switching', () => {
         const tabNav = page.getByRole('navigation', { name: 'Result types' });
         for (const label of ['Species', 'Datasets', 'Species lists', 'Data projects', 'Spatial layers', 'Locations', 'Help and general content']) {
             await tabNav.getByRole('button', { name: label, exact: true }).click();
-            await expect(page.locator('.phx-results-title')).toContainText('Showing');
+            await expect(page.locator('main').getByRole('status')).toContainText('Showing');
         }
     });
 
