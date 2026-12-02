@@ -14,13 +14,11 @@ function searchInput(page: import('@playwright/test').Page) {
 }
 
 /**
- * Autocomplete dropdown items are plain, exact-text <div>s. The homepage's
- * "Try searching for:" Examples component picks random sample queries on
- * every render and can coincidentally show the same species name as an <a>
- * link — scope to <div> with an exact text match to avoid that flaky collision.
+ * Autocomplete suggestions render inside SearchField's ARIA combobox listbox
+ * as role="option" items.
  */
 function autocompleteItem(page: import('@playwright/test').Page, name: string) {
-    return page.locator(`div:text-is("${name}")`);
+    return page.getByRole('option', { name, exact: true });
 }
 
 // ===========================================================================
@@ -93,10 +91,7 @@ test.describe('Search page - submitting a search', () => {
 
         const input = searchInput(page);
         await input.fill('Acacia');
-        // The search (magnifying-glass) button is icon-only with no accessible
-        // name; it's the last svg-icon button in the search container (the
-        // clear/"X" button, which also has an svg icon, comes first in DOM order).
-        await page.locator('div.container-fluid button:has(svg)').last().click();
+        await page.getByRole('search').getByRole('button', { name: 'Search', exact: true }).click();
 
         await expect(page).toHaveURL(/\?q=Acacia/);
         await expect(page.locator('text=Showing results for')).toBeVisible();
@@ -113,7 +108,7 @@ test.describe('Search page - submitting a search', () => {
 
         const input = searchInput(page);
         await expect(input).toHaveValue('');
-        await expect(page.getByText('Try searching', { exact: true })).toBeVisible();
+        await expect(page.locator('text=Featured pages')).toBeVisible();
     });
 });
 
@@ -167,13 +162,13 @@ test.describe('Search page - GenericView (species tab)', () => {
         await setupSearchPageMocks(page);
         await load(page, `${BASE_URL}/?q=Acacia#tab=species`);
 
-        await expect(page.locator('text=Refine results')).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Refine results' })).toBeVisible();
         await expect(page.locator('text=Taxonomic rank')).toBeVisible();
         await expect(page.locator('text=Species group')).toBeVisible();
 
         // 13 total results, pageSize=12 -> "1-12 of 13"
         await expect(page.locator('text=1-12')).toBeVisible();
-        await expect(page.getByText('of', { exact: true })).toBeVisible();
+        await expect(page.locator('.phx-results-title')).toContainText('of 13 results');
     });
 
     test('selecting a facet re-fetches and narrows results', async ({ page }) => {
@@ -194,7 +189,7 @@ test.describe('Search page - GenericView (species tab)', () => {
         await load(page, `${BASE_URL}/?q=Acacia#tab=species`);
 
         await expect(page.locator('text=1-12')).toBeVisible();
-        const page2Button = page.locator('button', { hasText: '2' });
+        const page2Button = page.getByRole('button', { name: 'Page 2' });
         await expect(page2Button).toBeVisible();
         await page2Button.click();
         await expect(page.locator('text=13-13')).toBeVisible({ timeout: 3000 });
@@ -205,8 +200,8 @@ test.describe('Search page - GenericView (species tab)', () => {
         await setupSearchPageMocks(page);
         await load(page, `${BASE_URL}/?q=Acacia#tab=species`);
 
-        const sortSelect = page.locator('select').first();
-        await sortSelect.selectOption({ label: 'Sort by A-Z' });
+        await page.getByRole('button', { name: /^Sort by:/ }).click();
+        await page.locator('.ala-sort .dropdown-item', { hasText: 'Sort by A-Z' }).click();
         const stored = await page.evaluate(() => localStorage.getItem('searchSort'));
         expect(stored).toContain('nameSort');
     });
@@ -300,22 +295,23 @@ test.describe('Search page - tab switching', () => {
         await setupSearchPageMocks(page);
         await load(page, `${BASE_URL}/?q=Acacia`);
 
+        const tabNav = page.getByRole('navigation', { name: 'Result types' });
         for (const label of ['Species', 'Datasets', 'Species lists', 'Data projects', 'Spatial layers', 'Locations', 'Help and general content']) {
-            await page.locator('div', { hasText: label }).first().click();
-            await expect(page.locator('text=Showing').first()).toBeVisible();
+            await tabNav.getByRole('button', { name: label, exact: true }).click();
+            await expect(page.locator('.phx-results-title')).toContainText('Showing');
         }
     });
 
-    test('mobile view shows a <select> instead of tab bar', async ({ page }) => {
+    test('mobile view switches tabs and renders mobile result tiles', async ({ page }) => {
         test.skip(shouldSkip('search-tab-mobile'), 'Skipped via live-config.json skip list');
         await page.setViewportSize({ width: 400, height: 800 });
         await setupSearchPageMocks(page);
         await load(page, `${BASE_URL}/?q=Acacia`);
 
-        const select = page.locator('select');
-        await expect(select).toBeVisible();
-        await select.selectOption('datasets');
+        const tabNav = page.getByRole('navigation', { name: 'Result types' });
+        await tabNav.getByRole('button', { name: 'Datasets' }).click();
         await expect(page.locator('text=eBird Australia')).toBeVisible();
+        await expect(page.locator('.ala-result-tile--mobile').first()).toBeVisible();
     });
 });
 

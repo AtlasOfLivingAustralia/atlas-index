@@ -146,6 +146,8 @@ export function viteRuntimeConfigPlugin(): Plugin {
                 if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return next();
                 if (file.endsWith('.js')) res.setHeader('Content-Type', 'text/javascript');
                 if (file.endsWith('.json')) res.setHeader('Content-Type', 'application/json');
+                if (file.endsWith('.css')) res.setHeader('Content-Type', 'text/css');
+                if (file.endsWith('.html') || file.endsWith('.mustache')) res.setHeader('Content-Type', 'text/html; charset=utf-8');
                 res.end(fs.readFileSync(file));
             });
         },

@@ -216,6 +216,22 @@ describe('injectCommonInfo', () => {
         expect(setCssLoaded).toHaveBeenCalledWith(true);
         expect(document.head.querySelectorAll('link[rel="stylesheet"]').length).toBe(0);
     });
+
+    it('appends stylesheets after existing head styles in order when position is append', () => {
+        const base = document.createElement('style');
+        base.id = 'bundled-theme';
+        document.head.appendChild(base);
+        const setCssLoaded = jest.fn();
+
+        injectCommonInfo({}, 'test', 'first.css, second.css', setCssLoaded, 'append');
+
+        const children = Array.from(document.head.children);
+        const baseIndex = children.indexOf(base);
+        const links = Array.from(document.head.querySelectorAll('link[rel="stylesheet"]'));
+        expect(links.map(l => l.getAttribute('href'))).toEqual(['first.css', 'second.css']);
+        expect(children.indexOf(links[0])).toBeGreaterThan(baseIndex);
+        expect(children.indexOf(links[1])).toBeGreaterThan(children.indexOf(links[0]));
+    });
 });
 
 describe('injectCommonJs', () => {

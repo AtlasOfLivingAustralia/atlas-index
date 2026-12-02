@@ -112,6 +112,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@atlasoflivingaustralia/ui@npm:canary":
+  version: 0.1.0-canary-20261201-7b61f76
+  resolution: "@atlasoflivingaustralia/ui@npm:0.1.0-canary-20261201-7b61f76::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40atlasoflivingaustralia%2Fui%2F0.1.0-canary-20261201-7b61f76%2Faea4a66481d295198a65216cb9bce6d4fbdced82"
+  peerDependencies:
+    bootstrap: ^5.3.8
+    react: ^19.2.0
+    react-bootstrap: ^2.10.10
+    react-dom: ^19.2.0
+  checksum: 10c0/f5c61a5972cfb2daf1c398da45673117c54601046b2db970d24724de1d2f1e771e1991cbaa1b0d03037666ed658a7b15e1e35085f8c9f3be2d1a5a0177ff1b47
+  languageName: node
+  linkType: hard
+
 "@babel/code-frame@npm:^7.0.0, @babel/code-frame@npm:^7.10.4, @babel/code-frame@npm:^7.27.1, @babel/code-frame@npm:^7.29.7":
   version: 7.29.7
   resolution: "@babel/code-frame@npm:7.29.7"
@@ -9805,6 +9817,7 @@ __metadata:
   resolution: "search-ui@workspace:search-ui"
   dependencies:
     "@ala/common-ui": "workspace:*"
+    "@atlasoflivingaustralia/ui": "npm:canary"
     "@babel/core": "npm:^7.27.7"
     "@babel/preset-typescript": "npm:^7.27.0"
     "@fortawesome/fontawesome-svg-core": "npm:^7.2.0"

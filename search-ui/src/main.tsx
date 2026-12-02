@@ -4,6 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
+import '@atlasoflivingaustralia/ui/theme.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import '@ala/common-ui/maplibreWorker';

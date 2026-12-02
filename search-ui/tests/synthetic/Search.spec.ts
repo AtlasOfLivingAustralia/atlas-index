@@ -1,4 +1,6 @@
 import { test, expect } from '../fixtures';
+import * as fs from 'fs';
+import * as path from 'path';
 import { BASE_URL, load, setupSearchPageMocks } from '../helpers';
 
 // ---------------------------------------------------------------------------
@@ -37,15 +39,16 @@ test.describe('App.tsx — legacy redirects and responsive listeners', () => {
 
     test('window resize dispatched after mount updates the mobile layout', async ({ page }) => {
         await setupSearchPageMocks(page);
-        await load(page, `${BASE_URL}/?q=Acacia`);
+        await load(page, `${BASE_URL}/?q=Acacia#tab=species`);
 
-        // Confirm desktop tab bar first
-        await expect(page.locator('select')).toHaveCount(0);
+        await expect(page.locator('.ala-result-tile--desktop').first()).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Refine results' })).toBeHidden();
 
         await page.setViewportSize({ width: 400, height: 800 });
         await page.evaluate(() => window.dispatchEvent(new Event('resize')));
 
-        await expect(page.locator('select')).toBeVisible({ timeout: 3000 });
+        await expect(page.locator('.ala-result-tile--mobile').first()).toBeVisible({ timeout: 3000 });
+        await expect(page.getByRole('button', { name: 'Refine results' })).toBeVisible();
     });
 
     test('visibilitychange event does not crash the page and re-checks login state', async ({ page }) => {
@@ -113,26 +116,26 @@ test.describe('Autocomplete — branches not covered by acceptance tests', () =>
         await expect(page).toHaveURL(/\?q=Aca/);
     });
 
-    test('blur hides the dropdown after a short delay', async ({ page }) => {
+    test('blur hides the dropdown', async ({ page }) => {
         await setupSearchPageMocks(page);
         await load(page, BASE_URL);
 
         const input = page.getByPlaceholder('Search species, datasets, content and more...');
         await input.fill('Aca');
-        const dropdownItem = page.locator('div:text-is("Acacia dealbata")');
+        const dropdownItem = page.getByRole('option', { name: 'Acacia dealbata', exact: true });
         await expect(dropdownItem).toBeVisible({ timeout: 3000 });
 
         await input.blur();
         await expect(dropdownItem).toBeHidden({ timeout: 1000 });
     });
 
-    test('clicking a dropdown item directly (mousedown) selects it and navigates', async ({ page }) => {
+    test('clicking a dropdown item directly selects it and navigates', async ({ page }) => {
         await setupSearchPageMocks(page);
         await load(page, BASE_URL);
 
         const input = page.getByPlaceholder('Search species, datasets, content and more...');
         await input.fill('Aca');
-        const dropdownItem = page.locator('div:text-is("Acacia pycnantha")');
+        const dropdownItem = page.getByRole('option', { name: 'Acacia pycnantha', exact: true });
         await expect(dropdownItem).toBeVisible({ timeout: 3000 });
         await dropdownItem.click();
 
@@ -142,46 +145,21 @@ test.describe('Autocomplete — branches not covered by acceptance tests', () =>
 });
 
 test.describe('Examples — clicking a randomly-selected example link', () => {
-    test('desktop: clicking an inline example link switches tab but the query param is lost', async ({ page }) => {
+    test('clicking an inline example link sets the query and switches to its tab', async ({ page }) => {
         await setupSearchPageMocks(page);
         await load(page, BASE_URL);
 
-        // Examples renders as plain <a> text links directly after "Try searching for:"
-        // in the persistent search-info line — scope precisely to that container to
-        // avoid matching unrelated <a> tags elsewhere (tab bar, site nav, etc).
-        const searchInfoLine = page.locator('div', { hasText: 'Try searching for:' }).last();
-        const exampleLink = searchInfoLine.locator('a').first();
+        const exampleLink = page.locator('.phx-examples a').first();
         await expect(exampleLink).toBeVisible();
-        const clickedQuery = await exampleLink.textContent();
+        const clickedQuery = (await exampleLink.textContent()) ?? '';
         await exampleLink.click();
 
-        // tab hash updates and the input reflects the clicked example's text...
-        await expect(page).toHaveURL(/#tab=/);
-        await expect(page.getByPlaceholder('Search species, datasets, content and more...')).toHaveValue(clickedQuery ?? '');
-        // ...but the URL's `q` search param is never set, so no search runs
-        expect(page.url()).not.toContain('?q=');
-    });
-
-    test('mobile landing page: clicking a button-styled example link switches tab but the query param is lost', async ({ page }) => {
-        await page.setViewportSize({ width: 400, height: 800 });
-        await setupSearchPageMocks(page);
-        await load(page, BASE_URL);
-
-        const landingHeading = page.locator('div', { hasText: 'Try searching for' }).last();
-        await expect(landingHeading).toBeVisible();
-        // Scope to links within the landing-page examples container specifically —
-        // the common-ui header also has its own "Login" button using the same
-        // Bootstrap classes (btn btn-primary btn-sm).
-        const exampleButton = page.locator('a.btn.btn-primary.btn-sm').filter({ hasNotText: 'Login' }).first();
-        await expect(exampleButton).toBeVisible();
-        await exampleButton.click();
-
-        await expect(page).toHaveURL(/#tab=/);
-        expect(page.url()).not.toContain('?q=');
+        await expect(page.getByPlaceholder('Search species, datasets, content and more...')).toHaveValue(clickedQuery);
+        await expect(page).toHaveURL(/\?q=/);
     });
 });
 
-test.describe('GenericView — mobile refine dialog', () => {
+test.describe('TabResults — mobile refine Offcanvas', () => {
     test('opens via the "Refine results" button and closes via the close button', async ({ page }) => {
         await page.setViewportSize({ width: 400, height: 800 });
         await setupSearchPageMocks(page);
@@ -191,12 +169,12 @@ test.describe('GenericView — mobile refine dialog', () => {
         await expect(refineButton).toBeVisible();
         await refineButton.click();
 
-        const dialogHeading = page.locator('span', { hasText: 'Refine results' }).last();
-        await expect(dialogHeading).toBeVisible();
-        await expect(page.locator('text=Taxonomic rank')).toBeVisible();
+        const dialog = page.getByRole('dialog', { name: 'Refine results' });
+        await expect(dialog).toBeVisible();
+        await expect(dialog.locator('text=Taxonomic rank')).toBeVisible();
 
-        await page.locator('button[aria-label="Close"]').click();
-        await expect(page.locator('text=Taxonomic rank')).toBeHidden();
+        await dialog.locator('button[aria-label="Close"]').click();
+        await expect(dialog).toBeHidden();
     });
 });
 
@@ -263,5 +241,83 @@ test.describe('speciesDefn custom facets — zero-result branches', () => {
         expect(await page.getByText('Iconic species', { exact: true }).count()).toBe(0);
         // the regular (non-custom) status facet's IEK item is unaffected by this override
         await expect(page.locator('text=Indigenous Ecological Knowledge name')).toBeVisible();
+    });
+});
+
+test.describe('Runtime Phoenix brand theming (Living Atlas example theme)', () => {
+    test('THEME_* overrides load example banner/footer and recolour Phoenix components via --bs-primary', async ({ page }) => {
+        await setupSearchPageMocks(page);
+
+        const exampleDir = path.resolve(process.cwd(), 'community/theme/example');
+        await page.route('**/theme/example/**', async (route) => {
+            const filename = path.basename(new URL(route.request().url()).pathname);
+            const contentType = filename.endsWith('.css') ? 'text/css' : 'text/html';
+            await route.fulfill({
+                status: 200,
+                contentType,
+                body: fs.readFileSync(path.join(exampleDir, filename), 'utf8'),
+            });
+        });
+
+        await page.addInitScript(() => {
+            window.APP_CONFIG_LOCAL = {
+                PORTAL_NAME: 'Example Atlas',
+                THEME_HEADER_URL: '/theme/example/banner.mustache',
+                THEME_FOOTER_URL: '/theme/example/footer.mustache',
+                THEME_CSS_URL: '/theme/example/accent-override.css',
+            };
+        });
+
+        await load(page, `${BASE_URL}/?q=Acacia#tab=species`);
+
+        await expect(page.getByRole('heading', { name: 'Search Example Atlas' })).toBeVisible();
+        await expect(page.locator('.example-theme-banner')).toBeVisible();
+        await expect(page.locator('.example-theme-footer')).toBeVisible();
+
+        const purple = 'rgb(107, 47, 179)';
+        const searchBtn = page.getByRole('search').getByRole('button', { name: 'Search', exact: true });
+        await expect(searchBtn).toHaveCSS('background-color', purple);
+
+        const activeTab = page.getByRole('navigation', { name: 'Result types' }).getByRole('button', { name: 'Species', exact: true });
+        await expect(activeTab).toHaveCSS('border-bottom-color', purple);
+        await expect(activeTab).toHaveCSS('color', purple);
+
+        const facetLegend = page.locator('.phx-facet legend').first();
+        await expect(facetLegend).toHaveCSS('color', purple);
+
+        const nextPageLink = page.locator('.ala-pagination__next .page-link');
+        await expect(nextPageLink).toHaveCSS('background-color', purple);
+    });
+});
+
+test.describe('ala-combined.css coexistence and layout alignment', () => {
+    test('main has no legacy #main padding, tabs are centered, and only checked facet labels are bold', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await setupSearchPageMocks(page);
+        await load(page, `${BASE_URL}/?q=Acacia#tab=species`);
+
+        const mainEl = page.locator('main');
+        await expect(mainEl).toHaveCSS('padding-top', '0px');
+        await expect(mainEl).toHaveCSS('padding-bottom', '0px');
+
+        const tabBounds = await page.evaluate(() => {
+            const nav = document.querySelector('.phx-tabs .nav')!;
+            const items = nav.querySelectorAll('.nav-item');
+            const navRect = nav.getBoundingClientRect();
+            const firstRect = items[0].getBoundingClientRect();
+            const lastRect = items[items.length - 1].getBoundingClientRect();
+            return {
+                leftGap: firstRect.left - navRect.left,
+                rightGap: navRect.right - lastRect.right,
+            };
+        });
+        expect(tabBounds.leftGap).toBeGreaterThan(20);
+        expect(Math.abs(tabBounds.leftGap - tabBounds.rightGap)).toBeLessThanOrEqual(2);
+
+        const genusLabel = page.locator('.phx-facet .form-check-label', { hasText: 'Genus (2)' });
+        await expect(genusLabel).toHaveCSS('font-weight', '400');
+
+        await genusLabel.click();
+        await expect(genusLabel).toHaveCSS('font-weight', '600');
     });
 });

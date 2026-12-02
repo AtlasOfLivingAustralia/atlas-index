@@ -29,6 +29,8 @@ const App: React.FC = () => {
     const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
 
     const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const location = useLocation();
+    const isSearchRoute = location.pathname === '/';
 
     const [breadcrumbs, setBreadcrumbs] = useState<Breadcrumb[]>([
         {title: 'Home', href: import.meta.env.VITE_HOME_URL},
@@ -37,7 +39,16 @@ const App: React.FC = () => {
     const [isMobile, setIsMobile] = useState(window.innerWidth <= MOBILE_BREAKPOINT);
 
     useEffect(() => {
-        injectCommonInfo(buildInfo, import.meta.env.VITE_ENV, getThemeValue('THEME_CSS_URL', import.meta.env.VITE_COMMON_CSS), setCssLoaded);
+        // Bundled @atlasoflivingaustralia/ui/theme.css must override VITE_COMMON_CSS (ala-combined.css),
+        // while runtime THEME_CSS_URL overrides must load after theme.css to recolour --bs-primary.
+        const themeCssOverride = getThemeValue('THEME_CSS_URL', '');
+        injectCommonInfo(
+            buildInfo,
+            import.meta.env.VITE_ENV,
+            themeCssOverride || import.meta.env.VITE_COMMON_CSS,
+            setCssLoaded,
+            themeCssOverride ? 'append' : 'prepend'
+        );
 
         checkLoginState(setUserInfo, refreshTimer, import.meta.env.VITE_APP_API_URL);
 
@@ -72,33 +83,32 @@ const App: React.FC = () => {
         return <></>;
     }
 
-    return <main>
-        <UserContext.Provider value={{ userInfo, setUserInfo }}>
-            <Header isLoggedIn={userInfo?.authenticated} logoutFn={handleLogoutWrapper} loginFn={handleLoginWrapper}
-                    headerUrl={getThemeValue('THEME_HEADER_URL', import.meta.env.VITE_COMMON_HEADER_HTML)} searchBaseUrl={import.meta.env.VITE_SEARCH_URL_PREFIX}
-                    jsUrl={getThemeValue('THEME_JS_URL', import.meta.env.VITE_COMMON_JS)} containerClass={getThemeValue('THEME_CONTAINER_CLASS', import.meta.env.VITE_COMMON_CONTAINER_CLASS)}/>
-            {import.meta.env.VITE_HEADER_LANGUAGE_SWITCHER_ENABLED === 'true' && <HeaderLanguageSwitcher/>}
+    return <UserContext.Provider value={{ userInfo, setUserInfo }}>
+        <Header isLoggedIn={userInfo?.authenticated} logoutFn={handleLogoutWrapper} loginFn={handleLoginWrapper}
+                headerUrl={getThemeValue('THEME_HEADER_URL', import.meta.env.VITE_COMMON_HEADER_HTML)} searchBaseUrl={import.meta.env.VITE_SEARCH_URL_PREFIX}
+                jsUrl={getThemeValue('THEME_JS_URL', import.meta.env.VITE_COMMON_JS)} containerClass={getThemeValue('THEME_CONTAINER_CLASS', import.meta.env.VITE_COMMON_CONTAINER_CLASS)}/>
+        {import.meta.env.VITE_HEADER_LANGUAGE_SWITCHER_ENABLED === 'true' && <HeaderLanguageSwitcher/>}
 
-            <Breadcrumbs breadcrumbs={breadcrumbs}/>
+        {!isSearchRoute && <Breadcrumbs breadcrumbs={breadcrumbs}/>}
 
-            <Banner bannerUrl={import.meta.env.VITE_BANNER_MESSAGES_URL} scope={import.meta.env.VITE_BANNER_SCOPE}/>
+        <Banner bannerUrl={import.meta.env.VITE_BANNER_MESSAGES_URL} scope={import.meta.env.VITE_BANNER_SCOPE}/>
 
+        <main>
             <Routes>
                 <Route path="/species/*"
                        element={<Species setBreadcrumbs={(crumbs: Breadcrumb[]) => setBreadcrumbs(crumbs)}
                                          isMobile={isMobile}/>}/>
-                <Route path="/" element={<Search setBreadcrumbs={(crumbs: Breadcrumb[]) => setBreadcrumbs(crumbs)}
-                                                 isMobile={isMobile}/>}/>
+                <Route path="/" element={<Search/>}/>
                 <Route path="*" element={<NotFound/>}/>
 
                 {/* Deprecated legacy routes */}
                 <Route path="/search" element={<SearchRedirect />} />
             </Routes>
-            <div style={{height: '60px', backgroundColor: isMobile ? '#E7E7E7' : '#FFFFFF'}}/>
+        </main>
+        {!isSearchRoute && <div style={{height: '60px', backgroundColor: isMobile ? '#E7E7E7' : '#FFFFFF'}}/>}
 
-            <Footer isLoggedIn={userInfo?.authenticated} logoutFn={handleLogoutWrapper} loginFn={handleLoginWrapper} footerUrl={getThemeValue('THEME_FOOTER_URL', import.meta.env.VITE_COMMON_FOOTER_HTML)} />
-        </UserContext.Provider>
-    </main>;
+        <Footer isLoggedIn={userInfo?.authenticated} logoutFn={handleLogoutWrapper} loginFn={handleLoginWrapper} footerUrl={getThemeValue('THEME_FOOTER_URL', import.meta.env.VITE_COMMON_FOOTER_HTML)} />
+    </UserContext.Provider>;
 };
 
 export default App;

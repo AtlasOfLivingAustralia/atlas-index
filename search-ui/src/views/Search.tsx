@@ -4,304 +4,321 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import {Breadcrumb, FontAwesomeIconLite, getPortalName, useHashState} from '@ala/common-ui';
-import {faSearch, faTimes} from '@fortawesome/free-solid-svg-icons';
+import {getPortalName, useHashState} from '@ala/common-ui';
+import {
+    Button,
+    Check,
+    Icon,
+    type IconName,
+    Link,
+    Pagination,
+    ResultTile,
+    SearchButton,
+    SearchField,
+    SortDropdown,
+    Tabs,
+    ViewButton,
+} from '@atlasoflivingaustralia/ui';
 import {useQueryState} from 'nuqs';
-import {useEffect, useRef, useState} from 'react';
+import {FormEvent, useEffect, useState, useSyncExternalStore} from 'react';
+import {Container, Nav, Offcanvas, Placeholder} from 'react-bootstrap';
 import {FormattedMessage, useIntl} from 'react-intl';
-import AllView, {searchGroupsTemplate} from '../components/search/allView.tsx';
-import {Examples} from "../components/search/examples.tsx";
-import GenericView from '../components/search/genericView.tsx';
-import LandingPage from "../components/search/landingPage.tsx";
-import classes from '../components/search/search.module.css';
+import {searchGroupsTemplate} from '../components/search/allView.tsx';
+import {Examples} from '../components/search/examples.tsx';
+import '../components/search/search.css';
+import {toResultTile} from '../components/search/toResultTile.tsx';
+import {Facet, fetchSuggestions, MAX_PAGE, PAGE_SIZE, useGroupSummaries, useTabSearch} from '../components/search/useSearch.ts';
+import featuredPages from '../config/featuredPages.json';
 
-function Search({setBreadcrumbs, isMobile}: {
-    setBreadcrumbs: (crumbs: Breadcrumb[]) => void,
-    login?: () => void,
-    logout?: () => void,
-    isMobile: boolean
-}) {
-    const [searchInputText, setSearchInputText] = useState<string>('');
-    const [query, setQuery] = useQueryState('q');
-    const [tab, setTab] = useHashState('tab', 'all');
-    const [landingPage, setLandingPage] = useState(!query);
-    const contentRef = useRef(null);
-    const [autoCompleteResults, setAutoCompleteResults] = useState<Array<{name: string}>>([]);
-    const [showAutoComplete, setShowAutoComplete] = useState(false);
-    const [activeIndex, setActiveIndex] = useState(-1);
-    const debounceTimerRef = useRef<number | null>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
-    const intl = useIntl();
+type View = 'list' | 'tiles';
 
-    useEffect(() => {
-        setBreadcrumbs([
-            {title: 'Home', href: import.meta.env.VITE_HOME_URL},
-            {title: 'Search', href: '/'},
-        ]);
+const DEFAULT_SORT = 'relevance';
 
-        setSearchInputText(query || '');
-    }, []);
+// Figma "Search type tabs" show a 12px search-type icon before each label.
+const tabIcons: Record<string, IconName> = {
+    all: 'search-type-all',
+    species: 'search-type-species',
+    datasets: 'search-type-datasets',
+    specieslists: 'search-type-species-lists',
+    projects: 'search-type-data-projects',
+    layers: 'search-type-environmental-layers',
+    locations: 'search-type-regions',
+    articles: 'search-type-help-articles',
+};
 
-    const fetchAutoComplete = async (searchText: string) => {
-        if (searchText.trim().length < 3) {
-            setAutoCompleteResults([]);
-            setShowAutoComplete(false);
-            return;
-        }
+const mobileQuery = window.matchMedia('(max-width: 767.98px)');
+// ResultTile picks desktop/mobile layouts by prop, not CSS, so the breakpoint is needed in JS.
+const useIsMobile = () => useSyncExternalStore(
+    callback => {
+        mobileQuery.addEventListener('change', callback);
+        return () => mobileQuery.removeEventListener('change', callback);
+    },
+    () => mobileQuery.matches,
+);
 
-        try {
-            const response = await fetch(
-                `${import.meta.env.VITE_APP_API_URL}/v1/bie/search/auto?limit=20&q=${encodeURIComponent(searchText)}`
-            );
-            const data = await response.json();
-
-            // build list of unique names from autoCompleteList, ignoring case
-            const seen = new Set<string>();
-            const uniqueResults = [];
-            for (const item of data.autoCompleteList || []) {
-                if (item.matchedNames && item.matchedNames[0]) {
-                    const lowerName = item.matchedNames[0].toLowerCase();
-                    if (!seen.has(lowerName)) {
-                        seen.add(lowerName);
-                        uniqueResults.push({ name: item.matchedNames[0] });
-                    }
-                }
-            }
-
-            setAutoCompleteResults(uniqueResults || []);
-            setShowAutoComplete(true);
-            setActiveIndex(-1);
-        } catch (error) {
-            console.error('Autocomplete fetch error:', error);
-            setAutoCompleteResults([]);
-            setShowAutoComplete(false);
-        }
-    };
-
-    const handleInputChange = (value: string) => {
-        setSearchInputText(value);
-
-        // Clear existing timer
-        if (debounceTimerRef.current) {
-            clearTimeout(debounceTimerRef.current);
-        }
-
-        // Set new timer for debounced fetch
-        debounceTimerRef.current = window.setTimeout(() => {
-            fetchAutoComplete(value);
-        }, 300);
-    };
-
-    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === 'ArrowDown') {
-            event.preventDefault();
-            setActiveIndex(prev =>
-                prev < autoCompleteResults.length - 1 ? prev + 1 : prev
-            );
-        } else if (event.key === 'ArrowUp') {
-            event.preventDefault();
-            setActiveIndex(prev => prev > 0 ? prev - 1 : -1);
-        } else if (event.key === 'Enter') {
-            event.preventDefault();
-            if (debounceTimerRef.current) {
-                clearTimeout(debounceTimerRef.current);
-                debounceTimerRef.current = null;
-            }
-            if (activeIndex >= 0 && autoCompleteResults[activeIndex]) {
-                selectAutoComplete(autoCompleteResults[activeIndex].name);
-            } else {
-                setSearchInputText(event.currentTarget.value);
-                setQuery(event.currentTarget.value);
-                setLandingPage(false);
-                setShowAutoComplete(false);
-            }
-        } else if (event.key === 'Escape') {
-            setShowAutoComplete(false);
-            setActiveIndex(-1);
-        }
-    };
-
-    const selectAutoComplete = (name: string) => {
-        setSearchInputText(name);
-        setQuery(name);
-        setLandingPage(false);
-        setShowAutoComplete(false);
-        setActiveIndex(-1);
-    };
-
-    const handleTabChange = (value: string | null) => {
-        const tabsTab = value || '';
-        setTab(tabsTab);
-    };
-
-    const updateQuery = (query: string) => {
-        setSearchInputText(query);
-        setQuery(query);
-    };
-
-    return <>
-        <div className="container-fluid" style={{marginTop: '-47px'}}>
-            <div className={classes.headerLogo}
-                 style={{backgroundColor: '#E7E7E7', marginLeft: '-15px', marginRight: '-15px'}}>
-                <div className="d-flex justify-content-center">
-                    <span className={classes.searchTitle}>
-                        <FormattedMessage id="home.title" defaultMessage="Search {portalName}"
-                                          values={{portalName: getPortalName('Atlas of Living Australia')}}/>
-                    </span>
-                </div>
-                <div className={'d-flex justify-content-center ' + classes.searchContainer}>
-                    <input
-                        ref={inputRef}
-                        placeholder={intl.formatMessage({id: 'home.searchPlaceholder', defaultMessage: 'Search species, datasets, content and more...'})}
-                        className={classes.searchInput}
-                        value={searchInputText}
-                        onChange={(event) => handleInputChange(event.currentTarget.value)}
-                        onKeyDown={handleKeyDown}
-                        onBlur={() => {
-                            // Delay hiding to allow click events to register
-                            setTimeout(() => setShowAutoComplete(false), 200);
-                        }}
-                    />
-                    {showAutoComplete && autoCompleteResults.length > 0 && (
-                        <div style={{
-                            position: 'absolute',
-                            top: '100%',
-                            left: inputRef && inputRef.current ? inputRef.current.getBoundingClientRect().left : 0,
-                            backgroundColor: 'white',
-                            border: '1px solid black',
-                            maxHeight: '600px',
-                            overflowY: 'auto',
-                            zIndex: 1000,
-                            marginTop: '2px',
-                            minWidth: '200px',
-                            width: 'auto',
-                            whiteSpace: 'nowrap'
-                        }}>
-                            {autoCompleteResults.map((item, index) => (
-                                <div
-                                    key={index}
-                                    onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        selectAutoComplete(item.name);
-                                    }}
-                                    onMouseEnter={() => setActiveIndex(index)}
-                                    style={{
-                                        padding: '8px 12px',
-                                        cursor: 'pointer',
-                                        backgroundColor: activeIndex === index ? '#f0f0f0' : 'white',
-                                        transition: 'background-color 0.1s'
-                                    }}
-                                >
-                                    {item.name}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                    <div style={{marginLeft: '-14px', marginTop: '12px', zIndex: '100', cursor: 'pointer'}}>
-                        <button type="button" className="btn btn-link p-0"
-                                style={{marginLeft: '-30px', color: 'black'}}
-                                aria-label="Clear search"
-                                onClick={() => {
-                                    setSearchInputText('');
-                                    setQuery('');
-                                    setShowAutoComplete(false);
-                                }}>
-                            <FontAwesomeIconLite icon={faTimes}/>
-                        </button>
-                    </div>
-                    <button className={classes.searchButton} onClick={() => {
-                        if (debounceTimerRef.current) {
-                            clearTimeout(debounceTimerRef.current);
-                            debounceTimerRef.current = null;
-                        }
-                        setQuery(searchInputText);
-                        setLandingPage(false);
-                        setShowAutoComplete(false);
-                    }}>                        <FontAwesomeIconLite icon={faSearch}/>
-                    </button>
-                </div>
-                {!isMobile &&
-                    <div className={"d-flex justify-content-center " + classes.searchContainerInfo} >
-                        Try searching for:&nbsp;
-                        <Examples asText={true} tab={tab} setQueryAndTab={(query: string, tab: string | undefined) => {setLandingPage(false); setQuery(query); setTab(tab || 'all'); setSearchInputText(query); setLandingPage(false);}}/>
-                    </div>
-                }
-                {isMobile && !landingPage &&
-                    <div className={'d-flex justify-content-center '}>
-                        <select className={'form-select ' + classes.mobileSelect} value={tab}
-                                onChange={(event) => handleTabChange(event.target.value)}>
-                            <option value="all">All</option>
-
-                            {/*Alphabetical order by label after "All"*/}
-                            {Object.entries(searchGroupsTemplate).sort((a, b) => a[1].label.localeCompare(b[1].label)).map(([key, group]) =>
-                                <option key={key} value={key}>
-                                    {group.label}
-                                </option>
-                            )}
-                        </select>
-                    </div>
-                }
-                {isMobile && <div style={{ height: '20px'}}>&nbsp;</div>}
-            </div>
-            {isMobile && landingPage && <div style={{ marginTop: '20px'}}>
-                <div style={{fontFamily: 'Roboto', fontWeight: '600', fontSize: '26px', lineHeight: '32px', color: 'var(--ala-accent-color, #C44D34)', textAlign: 'left', marginBottom: '20px'}}>
-                Try searching for</div>
-                <Examples asText={false} tab={tab} setQueryAndTab={(query: string, tab: string | undefined) => {setLandingPage(false); setQuery(query); setTab(tab || 'all'); setSearchInputText(query); setLandingPage(false);}}/>
-            </div>}
-            {!isMobile && !landingPage &&
-                <div style={{borderBottom: '1px solid #D9D9D9', marginLeft: '-15px', marginRight: '-15px'}}>
-                    <div className="d-flex flex-wrap" style={{maxWidth: '1200px', marginLeft: 'auto', marginRight: 'auto'}}>
-                        <div className={`${tab === 'all' ? classes.activeTab : ''} ${classes.tabButtons}`}
-                             onClick={() => handleTabChange('all')}>
-                            {/*<AllIcon/>*/}
-                            All
-                        </div>
-
-                        {/*default order after "All"*/}
-                        {Object.entries(searchGroupsTemplate)
-                            .map(([key, group]) =>
-                                <div key={key}
-                                     className={`${tab === key ? classes.activeTab : ''} ${classes.tabButtons}`}
-                                     onClick={() => handleTabChange(key)}>
-                                    {group.label}
-                                </div>
-                            )}
-                    </div>
-                </div>
-            }
-            {!landingPage &&
-                <div className="row">
-                    <div className="container"
-                         style={{
-                             maxWidth: '1200px',
-                             overflow: 'hidden',
-                             transition: 'height 0.5s ease-in-out',
-                             minHeight: '500px',
-                         }}>
-                        <div ref={contentRef}>
-                            <div style={{height: '30px'}}/>
-                            {tab === 'all' ?
-                                <AllView queryString={query}
-                                         setQuery={updateQuery}
-                                         setTab={setTab}
-                                         isMobile={isMobile}
-                                />
-                                :
-                                <GenericView key={tab}
-                                             queryString={query}
-                                             props={searchGroupsTemplate[tab].defn}
-                                             tab={tab}
-                                             setQuery={updateQuery}
-                                             isMobile={isMobile}
-                                />
-                            }
-                        </div>
-                    </div>
-                </div>
-            }
-            {landingPage && <LandingPage isMobile={isMobile} /> }
-        </div>
-    </>;
+function useStoredView(): [View, (view: View) => void] {
+    const [view, setView] = useState<View>(() => localStorage.getItem('searchView') === 'tiles' ? 'tiles' : 'list');
+    return [view, (next: View) => {
+        localStorage.setItem('searchView', next);
+        setView(next);
+    }];
 }
 
-export default Search;
+function ViewToggle({view, setView}: { view: View, setView: (view: View) => void }) {
+    return <div className="phx-view-toggle" role="group" aria-label="View as">
+        <span aria-hidden="true">View as</span>
+        <ViewButton view="list" active={view === 'list'} onClick={() => setView('list')}/>
+        <ViewButton view="tiles" active={view === 'tiles'} onClick={() => setView('tiles')}/>
+    </div>;
+}
+
+/** List rows are 845px in a tab and 1140px in "All"; tiles are 3 or 4 columns of 255px. */
+function Results({items, groupKey, view, wide = false}: { items: any[], groupKey: string, view: View, wide?: boolean }) {
+    const isMobile = useIsMobile();
+    const defn = searchGroupsTemplate[groupKey].defn;
+    const layout = isMobile ? 'mobile' : 'desktop';
+    if (view === 'tiles') {
+        return <div className={`phx-tiles ${wide ? 'phx-tiles--wide' : ''}`}>
+            {items.map((item, index) =>
+                <ResultTile key={item.id ?? index} {...toResultTile(item, defn)} layout={layout} size="lg"/>)}
+        </div>;
+    }
+    return <div className="phx-list">
+        {items.map((item, index) =>
+            <ResultTile key={item.id ?? index} {...toResultTile(item, defn)} layout={layout} size={isMobile || !wide ? 'sm' : 'md'}/>)}
+    </div>;
+}
+
+function FacetGroup({facet, onToggle}: { facet: Facet, onToggle: (fq: string) => void }) {
+    const [expanded, setExpanded] = useState(false);
+    const limit = facet.lessNumber && !expanded ? facet.lessNumber : facet.items.length;
+    return <fieldset className="phx-facet">
+        <legend>{facet.name}</legend>
+        {facet.items.length === 0 && <em>Not supplied</em>}
+        {facet.items.slice(0, limit).map(item =>
+            <Check
+                key={item.fq}
+                id={`facet-${facet.name}-${item.fq}`.replace(/[^\w-]/g, '_')}
+                label={`${item.label} (${item.count.toLocaleString()})`}
+                size="lg"
+                checked={!!item.selected}
+                disabled={!item.selected && item.count === 0}
+                onChange={() => onToggle(item.fq)}
+                style={{marginLeft: `${item.depth * 22}px`}}
+            />)}
+        {facet.lessNumber !== undefined && facet.items.length > facet.lessNumber &&
+            <Button variant="link" arrow={false} icon={expanded ? 'chevron-up' : 'chevron-down'} iconPosition="start"
+                    aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                {expanded ? 'Show less' : 'Show more'}
+            </Button>}
+    </fieldset>;
+}
+
+function TabResults({query, groupKey}: { query: string, groupKey: string }) {
+    const defn = searchGroupsTemplate[groupKey].defn;
+    const sortOptions = [
+        {label: 'Most relevant', value: DEFAULT_SORT},
+        ...(defn.sortByDate ? [{label: 'Newest', value: '&sort=created&dir=desc'}] : []),
+        {label: 'Sort by A-Z', value: '&sort=nameSort&dir=asc'},
+        {label: 'Sort by Z-A', value: '&sort=nameSort&dir=desc'},
+    ];
+    const [view, setView] = useStoredView();
+    const [page, setPage] = useState(0);
+    const [sort, setSort] = useState(() => {
+        const stored = localStorage.getItem('searchSort') || DEFAULT_SORT;
+        return sortOptions.some(option => option.value === stored) ? stored : DEFAULT_SORT;
+    });
+    const [fqs, setFqs] = useState<string[]>([]);
+    const [showRefine, setShowRefine] = useState(false);
+    const sortParam = sort === DEFAULT_SORT ? '' : sort;
+    const {loading, total, results, facets} = useTabSearch(query, defn, page, sortParam, fqs);
+    const pageCount = Math.min(MAX_PAGE, Math.ceil(total / PAGE_SIZE));
+
+    const toggle = (fq: string) => {
+        setFqs(current => current.includes(fq) ? current.filter(value => value !== fq) : [...current, fq]);
+        setPage(0);
+    };
+    const refine = <>
+        <h2 className="phx-refine-title">Refine results</h2>
+        {facets.length === 0 && loading && <Placeholder as="div" animation="glow"><Placeholder xs={12} className="phx-placeholder"/></Placeholder>}
+        {facets.map(facet => <FacetGroup key={facet.name} facet={facet} onToggle={toggle}/>)}
+    </>;
+
+    return <div className="phx-layout">
+        <aside className="d-none d-lg-block" aria-label="Refine results">{total > 0 && refine}</aside>
+        <div aria-busy={loading}>
+            <p className="phx-results-title" role="status">
+                {loading ? 'Searching…' : total > 0
+                    ? <>Showing <b>{page * PAGE_SIZE + 1}-{Math.min(total, (page + 1) * PAGE_SIZE)}</b> of <b>{total.toLocaleString()}</b> results for <i>{query}</i></>
+                    : <>No results found for <i>{query}</i></>}
+            </p>
+            {total > 0 && <div className="phx-toolbar">
+                <ViewToggle view={view} setView={setView}/>
+                <Button variant="secondary" arrow={false} icon="filter" className="d-lg-none" onClick={() => setShowRefine(true)}>
+                    Refine results
+                </Button>
+                <div className="phx-sort">
+                    <span className="d-none d-md-inline" aria-hidden="true">Sort by</span>
+                    <SortDropdown options={sortOptions} value={sort} onChange={value => {
+                        localStorage.setItem('searchSort', value === DEFAULT_SORT ? '' : value);
+                        setSort(value);
+                        setPage(0);
+                    }}/>
+                </div>
+            </div>}
+            {loading && results.length === 0
+                ? <Placeholder as="div" animation="glow"><Placeholder xs={12} className="phx-placeholder"/></Placeholder>
+                : <Results items={results} groupKey={groupKey} view={view}/>}
+            {pageCount > 1 && <div className="phx-pagination">
+                <Pagination page={page + 1} pageCount={pageCount} window={4} onPageChange={number => {
+                    setPage(number - 1);
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                }}/>
+            </div>}
+            {defn.resourceLinks && <div className="phx-resource-links">
+                {/* phoenix Button omits href, so external resource links use the arrow Link. */}
+                {defn.resourceLinks.map(link =>
+                    <Link key={link.label} href={link.url} target="_blank" rel="noopener">{link.label}</Link>)}
+            </div>}
+        </div>
+        <Offcanvas show={showRefine} onHide={() => setShowRefine(false)} placement="start" aria-label="Refine results">
+            <Offcanvas.Header closeButton/>
+            <Offcanvas.Body>{refine}</Offcanvas.Body>
+        </Offcanvas>
+    </div>;
+}
+
+function AllResults({query, setTab}: { query: string, setTab: (tab: string) => void }) {
+    const [view, setView] = useStoredView();
+    const {loading, groups} = useGroupSummaries(query);
+    const total = groups.reduce((sum, group) => sum + group.count, 0);
+    return <div aria-busy={loading}>
+        {/* Figma "All" has no results heading; keep the count for screen readers. */}
+        <p className={total > 0 && !loading ? 'visually-hidden' : 'phx-results-title'} role="status">
+            {loading ? 'Searching…' : total > 0 ? <>Showing results for {query}</> : <>No results found for <i>{query}</i></>}
+        </p>
+        {total > 0 && <div className="phx-toolbar"><ViewToggle view={view} setView={setView}/></div>}
+        {groups.map(group => <section key={group.key} className="phx-group" aria-labelledby={`group-${group.key}`}>
+            <div className="phx-group-header">
+                <h2 id={`group-${group.key}`}>{group.label}</h2>
+                <Link variant="count" size="lg" href={`#tab=${group.key}`} onClick={event => {
+                    event.preventDefault();
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                    setTab(group.key);
+                }}>
+                    See {group.count.toLocaleString()} results
+                </Link>
+            </div>
+            <Results items={group.items} groupKey={group.key} view={view} wide/>
+        </section>)}
+    </div>;
+}
+
+export default function Search() {
+    const intl = useIntl();
+    const isMobile = useIsMobile();
+    const [query, setQuery] = useQueryState('q');
+    const [tab, setTab] = useHashState('tab', 'all');
+    const [text, setText] = useState(query ?? '');
+    const [suggestions, setSuggestions] = useState<string[]>([]);
+
+    useEffect(() => {
+        setText(query ?? '');
+    }, [query]);
+
+    useEffect(() => {
+        if (text.trim().length < 3 || text === query) {
+            setSuggestions([]);
+            return;
+        }
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => fetchSuggestions(text, controller.signal).then(setSuggestions).catch(() => undefined), 300);
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [text, query]);
+
+    const search = (value: string, nextTab = tab) => {
+        setText(value);
+        setSuggestions([]);
+        void setQuery(value || null).then(() => {
+            if (nextTab !== tab) setTab(nextTab);
+        });
+    };
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        search(text);
+    };
+    const tabs = [['all', 'All'] as const, ...Object.entries(searchGroupsTemplate).map(([key, group]) => [key, group.label] as const)];
+    const activeTab = tab in searchGroupsTemplate ? tab : 'all';
+    const placeholder = intl.formatMessage({id: 'home.searchPlaceholder', defaultMessage: 'Search species, datasets, content and more...'});
+
+    return <>
+        <section className={`phx-hero ${query ? 'phx-hero--results' : ''}`}>
+            <Container>
+                <h1>
+                    <FormattedMessage id="home.title" defaultMessage="Search {portalName}"
+                                      values={{portalName: getPortalName('Atlas of Living Australia')}}/>
+                </h1>
+                <form role="search" className="phx-search" onSubmit={submit}>
+                    <SearchField
+                        id="phoenix-search"
+                        label={placeholder}
+                        placeholder={placeholder}
+                        value={text}
+                        autoComplete="off"
+                        onChange={event => setText(event.currentTarget.value)}
+                        onClear={text ? () => search('') : undefined}
+                        // The BIE autocomplete only returns taxon names.
+                        suggestions={suggestions.map(label => ({label, icon: 'search-type-species'}))}
+                        onSuggestionSelect={suggestion => search(suggestion.label)}
+                    />
+                    <SearchButton/>
+                </form>
+                {query
+                    ? <nav className="phx-tabs" aria-label="Result types">
+                        <Nav activeKey={activeTab} onSelect={key => key && setTab(key)}>
+                            {tabs.map(([key, label]) =>
+                                <Nav.Item key={key}>
+                                    <Tabs as="button" eventKey={key} aria-current={key === activeTab ? 'true' : undefined}>
+                                        <Icon name={tabIcons[key] ?? 'search-type-all'} size={12}/>{label}
+                                    </Tabs>
+                                </Nav.Item>)}
+                        </Nav>
+                    </nav>
+                    : <div className="phx-examples">
+                        Try searching for:&nbsp;
+                        <Examples asText={true} tab={tab} setQueryAndTab={(value: string, nextTab?: string) => search(value, nextTab || 'all')}/>
+                    </div>}
+            </Container>
+        </section>
+        {query ? (
+            <Container className={`phx-results ${activeTab === 'all' ? 'phx-results--all' : ''}`}>
+                {activeTab === 'all'
+                    ? <AllResults query={query} setTab={setTab}/>
+                    : <TabResults key={`${activeTab}|${query}`} query={query} groupKey={activeTab}/>}
+            </Container>
+        ) : (
+            <Container className="phx-results">
+                <section aria-labelledby="featured-pages">
+                    <h2 id="featured-pages" className="phx-featured-title">Featured pages</h2>
+                    <div className="phx-tiles phx-tiles--wide">
+                        {featuredPages.map(item => (
+                            <ResultTile
+                                key={item.url}
+                                type="general-content"
+                                href={item.url}
+                                title={item.title}
+                                description={item.description}
+                                imageSrc={item.imageUrl}
+                                layout={isMobile ? 'mobile' : 'desktop'}
+                                size="lg"
+                            />
+                        ))}
+                    </div>
+                </section>
+            </Container>
+        )}
+    </>;
+}

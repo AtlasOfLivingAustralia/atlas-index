@@ -1,0 +1,220 @@
+/* Page layout for the Figma "ALA Search (Final)" frames. Colours, type and spacing use phoenix
+   --ala-* tokens so atlas brand overrides apply; measurements are from the 1440px desktop frames. */
+
+/* Figma content column: 1140px (sidebar 255 + gap 40 + results 845). */
+.phx-hero > .container,
+.phx-results {
+    max-width: calc(1140px + var(--bs-gutter-x));
+}
+
+.phx-hero {
+    background: var(--ala-color-surface);
+    padding: var(--ala-space-12) 0 var(--ala-space-8);
+    text-align: center;
+}
+
+.phx-hero--results {
+    padding-bottom: 0;
+}
+
+.phx-hero h1 {
+    margin: 0 0 var(--ala-space-6);
+    font-size: var(--ala-font-size-h2);
+    font-weight: var(--ala-font-weight-semibold);
+    line-height: 52px;
+}
+
+.phx-search {
+    display: flex;
+    max-width: 944px;
+    margin: 0 auto;
+}
+
+.phx-search .ala-search-field {
+    flex: 1;
+    text-align: left;
+}
+
+.phx-examples {
+    margin-top: var(--ala-space-3);
+    font-size: 14px;
+}
+
+/* Search type tabs sit centered on the hero's bottom edge and scroll horizontally on narrow viewports. */
+.phx-tabs {
+    margin-top: 23px;
+}
+
+.phx-tabs .nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+}
+
+.phx-tabs .nav-item:first-child {
+    margin-left: auto;
+}
+
+.phx-tabs .nav-item:last-child {
+    margin-right: auto;
+}
+
+.phx-results {
+    padding-top: var(--ala-space-12);
+    padding-bottom: var(--ala-space-12);
+}
+
+/* Figma "All" starts with the View-as toolbar 30px below the hero. */
+.phx-results--all {
+    padding-top: var(--ala-space-6);
+}
+
+@media (min-width: 992px) {
+    .phx-layout {
+        display: grid;
+        grid-template-columns: 255px minmax(0, 1fr);
+        column-gap: var(--ala-space-8);
+    }
+}
+
+.phx-results-title {
+    margin-bottom: var(--ala-space-6);
+    font-size: 20px;
+    line-height: 28px;
+}
+
+.phx-results-title b {
+    font-weight: var(--ala-font-weight-semibold);
+}
+
+.phx-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ala-space-3);
+    margin-bottom: var(--ala-space-6);
+}
+
+.phx-view-toggle,
+.phx-sort {
+    display: flex;
+    align-items: center;
+    gap: var(--ala-space-3);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+/* Figma list rows abut; each row draws its own divider. */
+.phx-list {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Figma tiles: 255px columns, 40px apart horizontally and 60px between rows. */
+.phx-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ala-space-12) var(--ala-space-8);
+}
+
+.phx-tiles--wide {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 991.98px) {
+    .phx-tiles,
+    .phx-tiles--wide {
+        grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    }
+}
+
+/* "All": toolbar, then groups 60px apart with a 26/32 primary heading 30px above the results. */
+.phx-results > [aria-busy] > .phx-toolbar {
+    margin-bottom: var(--ala-space-12);
+}
+
+.phx-group {
+    margin-bottom: var(--ala-space-12);
+}
+
+.phx-group-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ala-space-3);
+    margin-bottom: var(--ala-space-6);
+}
+
+.phx-group-header h2,
+.phx-featured-title {
+    margin: 0;
+    color: var(--ala-color-primary);
+    font-size: var(--ala-font-size-h4);
+    font-weight: var(--ala-font-weight-semibold);
+    line-height: 32px;
+}
+
+.phx-featured-title {
+    margin-bottom: var(--ala-space-6);
+    text-align: center;
+}
+
+.phx-refine-title {
+    margin-bottom: var(--ala-space-3);
+    font-size: 20px;
+    font-weight: var(--ala-font-weight-semibold);
+    line-height: 28px;
+}
+
+/* Facets: 16/24 primary headings, 14/20 checks on a 26px pitch (WCAG 2.2 target spacing), groups 15px apart. */
+.phx-facet {
+    margin-bottom: 9px;
+}
+
+.phx-facet legend {
+    margin-bottom: var(--ala-space-2);
+    color: var(--ala-color-primary);
+    font-size: 16px;
+    font-weight: var(--ala-font-weight-semibold);
+    line-height: 24px;
+}
+
+.phx-facet .form-check {
+    margin-bottom: 6px;
+}
+
+.phx-facet .form-check-label {
+    margin-bottom: 0;
+    font-weight: var(--ala-font-weight-regular);
+}
+
+.phx-facet .form-check-input:checked + .form-check-label {
+    font-weight: var(--ala-font-weight-semibold);
+}
+
+.phx-placeholder {
+    min-height: 120px;
+}
+
+.phx-pagination,
+.phx-resource-links {
+    display: flex;
+    justify-content: center;
+    gap: var(--ala-space-4);
+    margin-top: var(--ala-space-12);
+}
+
+@media (max-width: 767.98px) {
+    .phx-hero {
+        padding-top: var(--ala-space-8);
+    }
+
+    .phx-hero h1 {
+        font-size: var(--ala-font-size-h2-mobile);
+        line-height: 28px;
+    }
+
+    .phx-featured-title {
+        text-align: left;
+    }
+}

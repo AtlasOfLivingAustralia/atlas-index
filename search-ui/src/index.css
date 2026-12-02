@@ -37,7 +37,7 @@
     border-color: var(--ala-accent-color, #c44d34) !important;
 }
 
-.form-select:focus {
+.speciesPage .form-select:focus {
     border-color: inherit !important;
     box-shadow: none !important;
 }

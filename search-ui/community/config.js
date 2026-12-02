@@ -38,14 +38,15 @@
  *     I18N_MESSAGES_PATH: '/i18n/{locale}.json',
  *
  *     // --- Theme ---------------------------------------------------------------------------------
- *     // Header/footer (mustache HTML) and the CSS/JS that style them. Unset, these fall back to the
- *     // build's own VITE_COMMON_* values, so declaring none of this changes nothing. THEME_CSS_URL
- *     // accepts a comma-separated list, loaded in that order; later files win the cascade, so an
- *     // override goes LAST, after the base stylesheet it is layered onto (see
+ *     // Header/footer (mustache HTML), CSS overrides, and optional JS. Unset, these fall back to
+ *     // the build's own VITE_COMMON_* values, so declaring none of this changes nothing.
+ *     // search-ui bundles @atlasoflivingaustralia/ui/theme.css and appends THEME_CSS_URL after it
+ *     // (comma-separated list, loaded in order), so overrides can rebrand components via
+ *     // --bs-primary and --bs-primary-rgb on `:root, [data-bs-theme]` (see
  *     // community/theme/example/README.md).
  *     THEME_HEADER_URL: 'https://your-host/theme/banner.mustache',
  *     THEME_FOOTER_URL: 'https://your-host/theme/footer.mustache',
- *     THEME_CSS_URL: 'https://your-host/theme/ala-combined.css,https://your-host/theme/accent-override.css',
+ *     THEME_CSS_URL: 'https://your-host/theme/accent-override.css',
  *     THEME_JS_URL: 'https://your-host/theme/ala-combined.js',
  *     THEME_CONTAINER_CLASS: 'container-fluid',
  *

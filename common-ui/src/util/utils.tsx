@@ -74,7 +74,13 @@ export function setElementDisplayById(id: string, displayValue: string) {
  * @param css_url URL to a common CSS file to be loaded by the client, comma delimted list supported
  * @param setCssLoaded a function to set the state indicating whether the CSS has been loaded
  */
-export function injectCommonInfo(buildInfo: any, env: string, css_url: string, setCssLoaded: (loaded: boolean) => void) {
+export function injectCommonInfo(
+    buildInfo: any,
+    env: string,
+    css_url: string,
+    setCssLoaded: (loaded: boolean) => void,
+    position: 'prepend' | 'append' = 'prepend'
+) {
     // Add build info to head meta tags
     const meta = document.createElement('meta');
     meta.name = 'buildInfo';
@@ -97,14 +103,18 @@ export function injectCommonInfo(buildInfo: any, env: string, css_url: string, s
             const onSettled = () => {
                 if (--remaining === 0) setCssLoaded(true);
             };
-            cssUrls.reverse().forEach(url => {
+            (position === 'append' ? cssUrls : [...cssUrls].reverse()).forEach(url => {
                 const link = document.createElement('link');
                 link.rel = 'stylesheet';
                 link.href = url;
                 link.onload = onSettled;
                 link.onerror = onSettled; // set loaded even if a stylesheet fails
-                // insert at the top of <head> so the app's own CSS takes precedence
-                document.head.insertBefore(link, document.head.firstChild);
+                if (position === 'append') {
+                    document.head.appendChild(link);
+                } else {
+                    // insert at the top of <head> so the app's own CSS takes precedence
+                    document.head.insertBefore(link, document.head.firstChild);
+                }
             });
         }
     } else {

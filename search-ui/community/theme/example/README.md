@@ -13,23 +13,19 @@ The search box also keeps the real `ala-combined.js`'s own default selectors
 all: it falls back to the build's own default JS and the autocomplete widget just works, the same way
 `base-branding` reuses ALA's JS for legacy apps — a markup contract, not custom code.
 
-`accent-override.css` only restyles this example's own header/footer classes — it is not a Bootstrap
-replacement. The rest of the page (tabs, buttons, form controls) has no bundled Bootstrap CSS of its
-own; it is only styled because the build's base theme stylesheet is loaded too. So `THEME_CSS_URL`
-needs the base stylesheet AND this override, base first:
+`search-ui` bundles `@atlasoflivingaustralia/ui/theme.css` (Bootstrap 5.3 + Phoenix design tokens),
+and `THEME_CSS_URL` is appended after the bundled theme so runtime overrides win the cascade. This
+means `accent-override.css` only needs to style this example's own header/footer classes and set
+`--bs-primary` / `--bs-primary-rgb` on `:root, [data-bs-theme]`:
 
 ```js
 window.APP_CONFIG_LOCAL = {
   PORTAL_NAME: 'Example Atlas', // optional — from #183, unrelated to THEME_*, shown together here
-  THEME_HEADER_URL: '/community/theme/example/banner.mustache',
-  THEME_FOOTER_URL: '/community/theme/example/footer.mustache',
-  THEME_CSS_URL: 'http://localhost:8082/static/common/ala-combined.css,/community/theme/example/accent-override.css',
+  THEME_HEADER_URL: '/theme/example/banner.mustache',
+  THEME_FOOTER_URL: '/theme/example/footer.mustache',
+  THEME_CSS_URL: '/theme/example/accent-override.css',
 };
 ```
-
-The base URL above is where the ALA build's own `VITE_COMMON_CSS` already points in dev
-(`static-server`, see the repo root README). A real deployment substitutes whatever its own base theme
-URL is; it does not need `static-server`, which is dev-only.
 
 `THEME_JS_URL` is left out on purpose: unset, it falls back to the build's own default JS
 (`ala-combined.js`), and this example's markup already matches what that script expects — see above.
@@ -42,16 +38,11 @@ rebuild either way.
 ## What this does and does not change
 
 The header/footer bar switches to this example theme, with no rebuild — that part was already
-external. The SPA's own components (tabs, buttons, links) are a separate case: their accent colour is
-baked into the app's own bundled CSS as `var(--ala-accent-color, #c44d34)` and
-`var(--ala-accent-color-hover, #883524)` — the ALA red stays the default, but any theme that declares
-`:root { --ala-accent-color: ...; --ala-accent-color-hover: ...; }` (as `accent-override.css` does
-above) recolours them too, still with no rebuild.
+external. For the SPA's own Phoenix components (buttons, search button, active tabs, pagination,
+section headings, focus rings), `@atlasoflivingaustralia/ui/theme.css` derives its brand tokens from
+`--bs-primary` and `--bs-primary-rgb` on `:root, [data-bs-theme]` (lifting the shade automatically
+in dark mode). Declaring `:root, [data-bs-theme] { --bs-primary: ...; --bs-primary-rgb: ...; }` in a
+stylesheet loaded via `THEME_CSS_URL` recolours them with no rebuild.
 
-Only `accent-override.css` should declare that `:root` block — the app's own CSS intentionally
-declares none, only `var(--x, fallback)` uses. Two equal-specificity `:root` rules are decided by
-document order, not by which one "should" win, so an app-owned `:root` here would silently re-shadow
-whatever the theme sets. See `common-ui/README.md`'s Theming section for the full write-up.
-
-Everything else about the app's own layout, icons, and non-colour styling stays as built; only the
-accent colour and what was already external (header, footer, CSS/JS) are runtime-themeable.
+Everything else about the app's own layout, icons, and non-brand styling stays as built unless the
+override stylesheet targets additional Phoenix `--ala-*` custom properties.
