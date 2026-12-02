@@ -112,3 +112,39 @@
 .speciesPage .leaflet-container {
     isolation: isolate;
 }
+
+/* Bundled theme.css loads after VITE_COMMON_CSS, so restore Currawong/Phoenix banner.mustache rules
+   that tied in specificity with Bootstrap's .alert, .col-*, .row > *, and .collapse:not(.show). */
+.ala-acknowledgement-header.alert {
+    margin-bottom: 0;
+}
+
+@media (min-width: 992px) {
+    .ala-header .ala-header-logo {
+        width: 48%;
+    }
+
+    .ala-header .ala-header-toggles {
+        padding-right: 0;
+    }
+
+    .ala-header .ala-header-tools.collapse {
+        display: flex;
+    }
+
+    .ala-header .ala-header-nav.collapse {
+        display: block;
+    }
+}
+
+@media (min-width: 1200px) {
+    .ala-header .ala-header-logo {
+        width: 55%;
+    }
+}
+
+@media (min-width: 1400px) {
+    .ala-header .ala-header-logo {
+        width: 60%;
+    }
+}

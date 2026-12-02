@@ -18,6 +18,9 @@ interface HeaderProps {
     logoutFn?: () => void,
     headerUrl: string, // URL to fetch the external header HTML
     searchBaseUrl?: string, // Optional searchURL for mustache templates
+    homeUrl?: string, // Optional {{homeDomain}} for Currawong mustache templates
+    profileUrl?: string, // Optional {{profileURL}} for Currawong mustache templates
+    signUpUrl?: string, // Optional {{signUpURL}} for Currawong mustache templates
     containerClass?: string, // container-fluid (default) or container
     jsUrl?: string // comma-delimited JS URLs to load after header HTML is ready
 }
@@ -48,7 +51,7 @@ interface HeaderProps {
  * @param jsUrl java script URLs to load, supports a comma delimited list
  * @constructor
  */
-function Header({isLoggedIn, loginFn, logoutFn, headerUrl, searchBaseUrl, containerClass, jsUrl}: HeaderProps) {
+function Header({isLoggedIn, loginFn, logoutFn, headerUrl, searchBaseUrl, homeUrl, profileUrl, signUpUrl, containerClass, jsUrl}: HeaderProps) {
 
     const [externalHeaderHtml, setExternalHeaderHtml] = useState('');
 
@@ -57,10 +60,16 @@ function Header({isLoggedIn, loginFn, logoutFn, headerUrl, searchBaseUrl, contai
     // fetch the external header html
     useEffect(() => {
         if (headerUrl) {
+            const headerFooterServer = headerUrl.includes('/') ? headerUrl.replace(/\/[^/]*$/, '') : undefined;
             fetch(headerUrl)
                 .then((response) => response.text())
                 .then((text) => {
-                    setExternalHeaderHtml(cleanMustache(text, containerClass || 'container-fluid', searchBaseUrl));
+                    setExternalHeaderHtml(cleanMustache(text, containerClass || 'container-fluid', searchBaseUrl, {
+                        headerFooterServer,
+                        homeUrl,
+                        profileUrl,
+                        signUpUrl,
+                    }));
                 });
         }
     }, []);
@@ -101,16 +110,20 @@ function Header({isLoggedIn, loginFn, logoutFn, headerUrl, searchBaseUrl, contai
         showLoginLogoutButtons(isLoggedIn, headerRef.current); // might be unset, this is fine
 
         setClickEventByClassName("loginBtn", loginFn, headerRef.current);
+        setClickEventByClassName("ala-header-button-sign-in", loginFn, headerRef.current);
         setClickEventByClassName("logoutBtn", logoutFn, headerRef.current);
-
-        // remove href from loginBtn and logoutBtn
-        const loginBtns = headerRef.current.getElementsByClassName("loginBtn");
-        for (let i = 0; i < loginBtns.length; i++) {
-            loginBtns[i].removeAttribute("href");
+        setClickEventByClassName("ala-header-button-sign-out", logoutFn, headerRef.current);
+        if (!signUpUrl) {
+            setClickEventByClassName("ala-header-button-sign-up", loginFn, headerRef.current);
         }
-        const logoutBtns = headerRef.current.getElementsByClassName("logoutBtn");
-        for (let i = 0; i < logoutBtns.length; i++) {
-            logoutBtns[i].removeAttribute("href");
+
+        // remove placeholder href from JS-handled login and logout buttons
+        const actionClasses = ["loginBtn", "ala-header-button-sign-in", "logoutBtn", "ala-header-button-sign-out", ...(!signUpUrl ? ["ala-header-button-sign-up"] : [])];
+        for (const className of actionClasses) {
+            const btns = headerRef.current.getElementsByClassName(className);
+            for (let i = 0; i < btns.length; i++) {
+                btns[i].removeAttribute("href");
+            }
         }
 
         // load JS after header HTML is in the DOM so scripts like application.js can find #autocompleteHeader

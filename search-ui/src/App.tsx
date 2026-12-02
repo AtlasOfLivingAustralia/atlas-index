@@ -86,6 +86,7 @@ const App: React.FC = () => {
     return <UserContext.Provider value={{ userInfo, setUserInfo }}>
         <Header isLoggedIn={userInfo?.authenticated} logoutFn={handleLogoutWrapper} loginFn={handleLoginWrapper}
                 headerUrl={getThemeValue('THEME_HEADER_URL', import.meta.env.VITE_COMMON_HEADER_HTML)} searchBaseUrl={import.meta.env.VITE_SEARCH_URL_PREFIX}
+                homeUrl={import.meta.env.VITE_HOME_URL} profileUrl={import.meta.env.VITE_LOGIN_URL}
                 jsUrl={getThemeValue('THEME_JS_URL', import.meta.env.VITE_COMMON_JS)} containerClass={getThemeValue('THEME_CONTAINER_CLASS', import.meta.env.VITE_COMMON_CONTAINER_CLASS)}/>
         {import.meta.env.VITE_HEADER_LANGUAGE_SWITCHER_ENABLED === 'true' && <HeaderLanguageSwitcher/>}
 
@@ -107,7 +108,8 @@ const App: React.FC = () => {
         </main>
         {!isSearchRoute && <div style={{height: '60px', backgroundColor: isMobile ? '#E7E7E7' : '#FFFFFF'}}/>}
 
-        <Footer isLoggedIn={userInfo?.authenticated} logoutFn={handleLogoutWrapper} loginFn={handleLoginWrapper} footerUrl={getThemeValue('THEME_FOOTER_URL', import.meta.env.VITE_COMMON_FOOTER_HTML)} />
+        <Footer isLoggedIn={userInfo?.authenticated} logoutFn={handleLogoutWrapper} loginFn={handleLoginWrapper}
+                footerUrl={getThemeValue('THEME_FOOTER_URL', import.meta.env.VITE_COMMON_FOOTER_HTML)} homeUrl={import.meta.env.VITE_HOME_URL} />
     </UserContext.Provider>;
 };
 

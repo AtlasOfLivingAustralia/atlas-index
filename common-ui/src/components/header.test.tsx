@@ -149,4 +149,54 @@ describe('Header', () => {
         await screen.findByRole('navigation');
         expect(document.querySelectorAll('script').length).toBe(0);
     });
+
+    it('substitutes Currawong mustache placeholders and wires Currawong auth buttons', async () => {
+        const loginFn = jest.fn();
+        const logoutFn = jest.fn();
+        mockFetchOnce(`
+            <div class="ala-header">
+                <a class="logo-link" href="{{homeDomain}}"><img src="{{headerFooterServer}}/img/logo.png" alt="logo"/></a>
+                <a class="search-link" href="{{searchServer}}">Search</a>
+                <div class="ala-header-auth ala-header-sign-in {{loginStatus}}">
+                    <a href="{{loginURL}}" class="btn ala-header-button-sign-in">Sign in</a>
+                </div>
+                <div class="ala-header-auth ala-header-my-profile {{loginStatus}}">
+                    <a href="{{profileURL}}" class="btn ala-header-button-my-profile">My profile</a>
+                </div>
+                <div class="ala-header-auth ala-header-sign-out {{loginStatus}}">
+                    <a href="{{logoutURL}}" class="btn ala-header-button-sign-out">Sign out</a>
+                </div>
+            </div>
+        `);
+
+        const {container} = render(
+            <Header
+                headerUrl="https://phoenix.test.ala.org.au/static/previews/testing/abc/ala/banner.mustache"
+                homeUrl="https://ala.org.au/"
+                searchBaseUrl="https://bie.test.ala.org.au"
+                profileUrl="https://userdetails.test.ala.org.au/myprofile"
+                loginFn={loginFn}
+                logoutFn={logoutFn}
+                isLoggedIn={false}
+            />
+        );
+
+        await waitFor(() => expect(container.querySelector('.ala-header-button-sign-in')).not.toHaveAttribute('href'));
+        expect(container.querySelector('.logo-link')).toHaveAttribute('href', 'https://ala.org.au');
+        expect(container.querySelector('img')).toHaveAttribute(
+            'src',
+            'https://phoenix.test.ala.org.au/static/previews/testing/abc/ala/img/logo.png'
+        );
+        expect(container.querySelector('.search-link')).toHaveAttribute('href', 'https://bie.test.ala.org.au');
+        expect(container.querySelector('.ala-header-button-my-profile')).toHaveAttribute(
+            'href',
+            'https://userdetails.test.ala.org.au/myprofile'
+        );
+
+        fireEvent.click(container.querySelector('.ala-header-button-sign-in') as HTMLElement);
+        expect(loginFn).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(container.querySelector('.ala-header-button-sign-out') as HTMLElement);
+        expect(logoutFn).toHaveBeenCalledTimes(1);
+    });
 });

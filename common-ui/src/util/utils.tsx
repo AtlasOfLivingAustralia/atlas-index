@@ -133,9 +133,17 @@ export function injectCommonJs(js_url: string) {
     if (!js_url) return;
     const jsUrls = js_url.split(',').map(u => u.trim()).filter(u => u.length > 0);
     const loadNext = (index: number) => {
-        if (index >= jsUrls.length) return;
+        if (index >= jsUrls.length) {
+            (window as any).initializeALA?.();
+            return;
+        }
+        const url = jsUrls[index];
+        if (Array.from(document.body.querySelectorAll('script')).some(s => s.getAttribute('src') === url)) {
+            loadNext(index + 1);
+            return;
+        }
         const script = document.createElement('script');
-        script.src = jsUrls[index];
+        script.src = url;
         script.onload = () => setTimeout(() => loadNext(index + 1), 0);
         script.onerror = () => setTimeout(() => loadNext(index + 1), 0);
         document.body.appendChild(script);
@@ -143,20 +151,42 @@ export function injectCommonJs(js_url: string) {
     loadNext(0);
 }
 
+export interface MustacheVars {
+    headerFooterServer?: string;
+    homeUrl?: string;
+    profileUrl?: string;
+    signUpUrl?: string;
+}
+
 /**
  * sanitize and replace mustache tags
  * - {{containerClass}}; value substituted
- * - {{searchServer}}{{searchPath}}; value substituted
+ * - {{searchServer}}{{searchPath}} and {{searchServer}}; value substituted
+ * - {{headerFooterServer}}, {{homeDomain}}, {{profileURL}}, {{signUpURL}}; value substituted when provided
  * - {{loginStatus}}; braces removed
  * - {{loginURL}}; braces removed
  * - {{logoutUrl}}; braces removed
  * @param str
  */
-export function cleanMustache(str: string, containerClass: string, speciesBaseUrl?: string): string {
+export function cleanMustache(str: string, containerClass: string, speciesBaseUrl?: string, vars?: MustacheVars): string {
     str = str.replace(/\{\{containerClass}}/g, containerClass);
 
     if (speciesBaseUrl) {
-        str = str.replace(/\{\{searchServer\}\}\{\{searchPath\}\}/g, speciesBaseUrl)
+        str = str
+            .replace(/\{\{searchServer\}\}\{\{searchPath\}\}/g, speciesBaseUrl)
+            .replace(/\{\{searchServer\}\}/g, speciesBaseUrl);
+    }
+    if (vars?.headerFooterServer !== undefined) {
+        str = str.replace(/\{\{headerFooterServer\}\}/g, vars.headerFooterServer);
+    }
+    if (vars?.homeUrl) {
+        str = str.replace(/\{\{homeDomain\}\}/g, vars.homeUrl.replace(/\/$/, ''));
+    }
+    if (vars?.profileUrl) {
+        str = str.replace(/\{\{profileURL\}\}/g, vars.profileUrl);
+    }
+    if (vars?.signUpUrl) {
+        str = str.replace(/\{\{signUpURL\}\}/g, vars.signUpUrl);
     }
 
     // Remove all "{{" and "}}". This is messing with class selectors.

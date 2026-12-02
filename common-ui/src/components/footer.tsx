@@ -12,6 +12,7 @@ interface FooterProps {
     loginFn?: () => void,
     logoutFn?: () => void,
     footerUrl: string, // URL to fetch the external footer HTML
+    homeUrl?: string, // Optional {{homeDomain}} for Currawong mustache templates
     containerClass?: string // container-fluid (default) or container
 }
 
@@ -39,7 +40,7 @@ interface FooterProps {
  * @constructor
  */
 
-function Footer({isLoggedIn, loginFn, logoutFn, footerUrl, containerClass}: FooterProps) {
+function Footer({isLoggedIn, loginFn, logoutFn, footerUrl, homeUrl, containerClass}: FooterProps) {
 
     const [externalFooterHtml, setExternalFooterHtml] = useState('');
 
@@ -48,9 +49,13 @@ function Footer({isLoggedIn, loginFn, logoutFn, footerUrl, containerClass}: Foot
     // fetch the external footer html
     useEffect(() => {
         if (footerUrl) {
+            const headerFooterServer = footerUrl.includes('/') ? footerUrl.replace(/\/[^/]*$/, '') : undefined;
             fetch(footerUrl)
                 .then((response) => response.text())
-                .then((text) => setExternalFooterHtml(cleanMustache(text, containerClass || 'container-fluid')));
+                .then((text) => setExternalFooterHtml(cleanMustache(text, containerClass || 'container-fluid', undefined, {
+                    headerFooterServer,
+                    homeUrl,
+                })));
         }
     }, []);
 
