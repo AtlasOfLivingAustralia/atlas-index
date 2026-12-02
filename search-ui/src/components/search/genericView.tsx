@@ -335,20 +335,24 @@ function GenericView({queryString, props, isMobile,}: GenericProps) {
                             </React.Fragment>
                         ))}
                         {facet.lessNumber && facet.items.length > facet.lessNumber && (
-                            facet.more ?
-                                <div onClick={() => {facet.more = false;setFacets([...facets]);}} style={{marginTop: '8px', color: 'var(--ala-accent-color, #c44d34)'}}>
-                                    <FontAwesomeIconLite icon={faCaretUp} size="14" style={{marginRight: '8px'}}/>
-                                    <span className={classes.refineItem}>
-                                        Show less
-                                    </span>
-                                </div>
-                                :
-                                <div onClick={() => {facet.more = true;setFacets([...facets]);}} style={{marginTop: '8px', color: 'var(--ala-accent-color, #c44d34)'}}>
-                                    <FontAwesomeIconLite icon={faCaretDown} size="14" style={{marginRight: '8px'}}/>
-                                    <span className={classes.refineItem}>
-                                        Show more
-                                    </span>
-                                </div>
+                            <button
+                                type="button"
+                                className={classes.refineToggleBtn}
+                                aria-expanded={Boolean(facet.more)}
+                                onClick={() => {
+                                    facet.more = !facet.more;
+                                    setFacets([...facets]);
+                                }}
+                            >
+                                <FontAwesomeIconLite
+                                    icon={facet.more ? faCaretUp : faCaretDown}
+                                    size="14"
+                                    style={{marginRight: '8px'}}
+                                />
+                                <span className={classes.refineItem}>
+                                    {facet.more ? 'Show less' : 'Show more'}
+                                </span>
+                            </button>
                         )}
                     </div>
                 ))}
