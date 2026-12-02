@@ -37,7 +37,7 @@ function DescriptionView({descriptions, isMobile}: MapViewProps) {
                 title="About descriptions"
                 content={<>
                     Descriptive content has been sourced from several
-                    authoritative sources of information e.g. museums and
+                    authoritative sources of information, e.g., museums and
                     herbaria. Links to further information are included in
                     each section.
                 </>}
