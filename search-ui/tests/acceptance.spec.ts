@@ -1144,23 +1144,64 @@ test.describe('Species page - Traits tab', () => {
         await load(page, speciesUrl(SPECIES_PLANT_NO_TRAITS.guid, 'tab=traits'));
         await waitForContent(page);
 
-        await expect(page.locator('text=There is currently no data for the taxon name you searched for in the AusTraits database.')).toBeVisible();
+        await expect(page.getByText(/There is currently no trait data available for\s+Centrosema \(DC\.\) Benth\./)).toBeVisible();
     });
 
-    test('non-plant species: Traits tab is still visible (no kingdom-based hiding implemented) and shows "no data"', async ({ page }) => {
-        test.skip(shouldSkip('species-traits-non-plant'), 'Skipped via live-config.json skip list');
-        // NOTE: manual QA expects the Traits tab to be hidden entirely for
-        // fungi/animal species; the actual implementation always renders the
-        // tab and shows the same "no data" fallback regardless of kingdom —
-        // see PLAYWRIGHT_TEST.md "Discrepancies". This test asserts the real
-        // behaviour.
+    test('bird species with DR5222 traits: shows bird traits title, table, reference, and hides AusTraits', async ({ page }) => {
+        test.skip(shouldSkip('species-traits-bird'), 'Skipped via live-config.json skip list');
         await setupSpeciesPageMocks(page);
         await load(page, speciesUrl(SPECIES_BIRD_FULL.guid));
 
         await expect(page.locator('div', { hasText: 'Traits' }).locator('visible=true').first()).toBeVisible();
         await page.locator('div', { hasText: /^Traits$/ }).click();
         await waitForContent(page);
-        await expect(page.locator('text=There is currently no data for the taxon name you searched for in the AusTraits database.')).toBeVisible();
+
+        await expect(page.getByRole('heading', { name: 'Biological, ecological, conservation, and legal information for all species and subspecies of Australian bird' })).toBeVisible();
+        await expect(page.locator('text=About this dataset')).toBeVisible();
+        await expect(page.locator('text=There are 6 traits available for')).toBeVisible();
+        await expect(page.locator('text=(with data for 224 further traits)')).toBeVisible();
+        await expect(page.getByRole('img', { name: 'info' })).toBeVisible();
+        const downloadSourceLink = page.getByRole('link', { name: 'Download from source' });
+        await expect(downloadSourceLink).toBeVisible();
+        await expect(downloadSourceLink).toHaveAttribute('href', 'https://doi.org/10.6084/m9.figshare.1499292_D8');
+        await expect(page.getByRole('heading', { name: 'Population' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Morphology' })).toBeVisible();
+
+        const birdTraitRow = page.locator('tr[data-trait-key="Population_description"]');
+        await expect(birdTraitRow).toBeVisible();
+        await expect(birdTraitRow.locator('td').first()).toContainText('Population description');
+        await expect(birdTraitRow.locator('td').nth(1)).toHaveText('Core');
+
+        const bodyLengthRow = page.locator('tr[data-trait-key="Body_length_average"]');
+        await expect(bodyLengthRow.locator('td').first()).toContainText('Body length average');
+        await expect(bodyLengthRow.locator('td').nth(1)).toHaveText('37.5 cm');
+        await bodyLengthRow.getByRole('button', { name: 'Details for Body length average' }).click();
+        await expect(page.locator('tr[data-trait-details="Body_length_average"]')).toContainText('Average length of body from tip of bill to tip of tail, in centimetres');
+
+        await page.getByRole('button', { name: 'Show all trait details' }).click();
+        await expect(page.locator('tr[data-trait-details="Population_description"]')).toContainText('Summary of the Australian population status');
+        await expect(page.locator('tr[data-trait-details="Feeding_habitat_Terrestrial_Arid_shrubland"]')).toBeVisible();
+        await page.getByRole('button', { name: 'Hide all trait details' }).click();
+        await expect(page.locator('tr[data-trait-details]')).toHaveCount(0);
+
+        const brainMassRow = page.locator('tr[data-trait-key="Brain_mass"]');
+        await expect(brainMassRow.locator('td').nth(1)).toHaveText('NAV');
+
+        const clutchSizeRow = page.locator('tr[data-trait-key="Clutch_size_min"]');
+        await expect(clutchSizeRow.locator('td').nth(1)).toHaveText('1');
+
+        const aridShrublandRow = page.locator('tr[data-trait-key="Feeding_habitat_Terrestrial_Arid_shrubland"]');
+        await expect(aridShrublandRow.locator('td').nth(1)).toHaveText('Yes (1)');
+
+        const rainforestRow = page.locator('tr[data-trait-key="Feeding_habitat_Terrestrial_Rainforest"]');
+        await expect(rainforestRow.locator('td').nth(1)).toHaveText('No (0)');
+
+        const popNameColWidth = (await page.locator('[role="region"][aria-label="Population"] thead th').first().boundingBox())!.width;
+        const morphNameColWidth = (await page.locator('[role="region"][aria-label="Morphology"] thead th').first().boundingBox())!.width;
+        expect(Math.abs(popNameColWidth - morphNameColWidth)).toBeLessThanOrEqual(1);
+
+        await expect(page.locator('text=Garnett, S., Duursma, D., Ehmke, G. et al.')).toBeVisible();
+        await expect(page.locator('h1', { hasText: 'AusTraits' })).toHaveCount(0);
     });
 });
 

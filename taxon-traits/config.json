@@ -3,6 +3,40 @@
   "acceptedCsv": "/data/search-service/data/accepted25.csv",
   "traitsDir": "/data/search-service/data/taxon-traits",
   "traitsThreads": 10,
-  "kingdomFilter": "Plantae"
+  "listsUrl": "https://lists-ws.ala.org.au",
+  "listsUiUrl": "https://lists.ala.org.au/list",
+  "sources": [
+    {
+      "name": "austraits",
+      "type": "austraits",
+      "kingdomFilter": "Plantae"
+    },
+    {
+      "name": "birdtraits",
+      "type": "species-list",
+      "id": "dr5222",
+      "metadataId": "dr35542",
+      "metadataKeyField": "Column_key",
+      "metadataLabelField": "Column_header",
+      "excludeFields": [
+        "Genus_name",
+        "Species_name",
+        "Subspecies_name"
+      ],
+      "metadataKeyAliases": {
+        "Body_length_average": "Body_length"
+      },
+      "metadataFields": [
+        "Column_key",
+        "Column_header",
+        "Category",
+        "Units",
+        "Definition",
+        "Field_codes",
+        "Explanation_of_field_factor_codes",
+        "Source_of_data",
+        "Notes"
+      ]
+    }
+  ]
 }
-

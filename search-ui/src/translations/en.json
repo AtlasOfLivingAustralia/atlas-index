@@ -91,5 +91,10 @@
 
     "names.aboutScientificNames.title": "About scientific names",
     "names.aboutScientificNames.content": "For more information on the taxonomic status that the ALA has assigned to a name and the rationale behind it see <a>An Introduction to Taxonomy</a>.",
-    "names.aboutScientificNames.linkUrl": "https://support.ala.org.au/support/solutions/articles/6000271098-an-introduction-to-taxonomy"
+    "names.aboutScientificNames.linkUrl": "https://support.ala.org.au/support/solutions/articles/6000271098-an-introduction-to-taxonomy",
+
+    "traits.list.aboutTitle": "About this dataset",
+    "traits.list.downloadFromSource": "Download from source",
+    "traits.list.dr5222.aboutParagraph1": "There are {populatedCount} traits available for {taxon} (with data for {furtherCount} further traits) in the <em>Biological, ecological, conservation, and legal information for all species and subspecies of Australian bird</em> database. These are accessible at <a>{referenceUrl}</a>.",
+    "traits.list.dr5222.aboutParagraph2": "Further metadata for each trait, including definition, unit of measurement and available categories is available using the {infoIcon} icon."
 }
