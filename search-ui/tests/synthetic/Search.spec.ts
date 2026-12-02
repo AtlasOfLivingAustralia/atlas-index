@@ -300,14 +300,19 @@ test.describe('GenericView — facet "Show more" / "Show less" toggle', () => {
         await expect(showMore).toHaveCSS('cursor', 'pointer');
         await expect(page.locator('text=Order11')).toHaveCount(0);
 
-        await showMore.click();
+        await expect(showMore).toHaveAttribute('aria-expanded', 'false');
+        await showMore.focus();
+        await expect(showMore).toBeFocused();
+        await showMore.press('Enter');
         const showLess = page.getByRole('button', { name: 'Show less' });
         await expect(showLess).toBeVisible();
+        await expect(showLess).toHaveAttribute('aria-expanded', 'true');
         await expect(showLess).toHaveCSS('cursor', 'pointer');
         await expect(page.locator('text=Order11')).toBeVisible();
 
-        await showLess.click();
+        await showLess.press('Space');
         await expect(showMore).toBeVisible();
+        await expect(showMore).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator('text=Order11')).toHaveCount(0);
     });
 });
