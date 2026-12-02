@@ -233,14 +233,82 @@ test.describe('GenericView — facet "Show more" / "Show less" toggle', () => {
 
         await load(page, `${BASE_URL}/?q=Acacia#tab=datasets`);
 
-        await expect(page.locator('text=Show more')).toBeVisible();
+        const showMore = page.locator('text=Show more');
+        await expect(showMore).toBeVisible();
+        await expect(showMore).toHaveCSS('cursor', 'pointer');
         expect(await page.locator('text=Cc By-sa').count()).toBe(0);
 
-        await page.locator('text=Show more').click();
-        await expect(page.locator('text=Show less')).toBeVisible();
+        await showMore.click();
+        const showLess = page.locator('text=Show less');
+        await expect(showLess).toBeVisible();
+        await expect(showLess).toHaveCSS('cursor', 'pointer');
 
-        await page.locator('text=Show less').click();
-        await expect(page.locator('text=Show more')).toBeVisible();
+        await showLess.click();
+        await expect(showMore).toBeVisible();
+    });
+
+    test('species tab "Show more" / "Show less" controls are clickable buttons with pointer cursor', async ({ page }) => {
+        await setupSearchPageMocks(page);
+        const orders = Array.from({ length: 11 }, (_, i) => ({
+            label: `Order${i + 1}`,
+            count: 20 - i,
+            fieldValue: `Order${i + 1}`,
+            fq: `rk_kingdom:"Plantae" AND rk_class:"Equisetopsida" AND rk_order:"Order${i + 1}"`,
+        }));
+        await page.context().route('http://localhost:8081/v2/search**', async (route) => {
+            const url = new URL(route.request().url());
+            const fqs = url.searchParams.getAll('fq');
+            if (fqs.some((f) => f.includes('idxtype:TAXON')) && url.searchParams.get('facets')?.includes('rk_kingdom>rk_class>rk_order')) {
+                return route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({
+                        totalRecords: 13,
+                        searchResults: [],
+                        facetResults: [
+                            {
+                                fieldName: 'rk_kingdom>rk_class>rk_order',
+                                fieldResult: [
+                                    {
+                                        label: 'Plantae',
+                                        count: 13,
+                                        fieldValue: 'Plantae',
+                                        fq: 'rk_kingdom:"Plantae"',
+                                        children: [
+                                            {
+                                                label: 'Equisetopsida',
+                                                count: 13,
+                                                fieldValue: 'Equisetopsida',
+                                                fq: 'rk_kingdom:"Plantae" AND rk_class:"Equisetopsida"',
+                                                children: orders,
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                        ],
+                    }),
+                });
+            }
+            return route.fallback();
+        });
+
+        await load(page, `${BASE_URL}/?q=Acacia#tab=species`);
+
+        const showMore = page.getByRole('button', { name: 'Show more' });
+        await expect(showMore).toBeVisible();
+        await expect(showMore).toHaveCSS('cursor', 'pointer');
+        await expect(page.locator('text=Order11')).toHaveCount(0);
+
+        await showMore.click();
+        const showLess = page.getByRole('button', { name: 'Show less' });
+        await expect(showLess).toBeVisible();
+        await expect(showLess).toHaveCSS('cursor', 'pointer');
+        await expect(page.locator('text=Order11')).toBeVisible();
+
+        await showLess.click();
+        await expect(showMore).toBeVisible();
+        await expect(page.locator('text=Order11')).toHaveCount(0);
     });
 });
 
