@@ -15,7 +15,7 @@ The stored file contains the JSON `Result` array from the BHL API response, iden
 ## Output layout
 
 ```
-{bhlDir}/{last2LsidChars}/{urlEncodedLsid}.json
+{bhlDir}/{lowercaseLast2LsidChars}/{urlEncodedLsid}.json
 ```
 
 Files that already exist are skipped, so the run can be safely restarted.

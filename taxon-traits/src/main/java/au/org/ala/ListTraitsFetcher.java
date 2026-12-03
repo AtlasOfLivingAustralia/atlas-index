@@ -238,7 +238,7 @@ public class ListTraitsFetcher {
         for (Map.Entry<String, List<Map<String, Object>>> entry : taxonTraits.entrySet()) {
             String lsid = entry.getKey();
             String encoded = URLEncoder.encode(lsid, StandardCharsets.UTF_8);
-            String shard = encoded.length() >= 2 ? encoded.substring(encoded.length() - 2) : encoded;
+            String shard = (encoded.length() >= 2 ? encoded.substring(encoded.length() - 2) : encoded).toLowerCase(Locale.ROOT);
             File dir = new File(traitsDir + "/lists/" + shard);
             if (!dir.exists()) {
                 dir.mkdirs();

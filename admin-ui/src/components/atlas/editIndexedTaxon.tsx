@@ -365,7 +365,7 @@ function EditIndexedTaxon() {
     function getDescriptionsJson(taxonID: string) {
         var lsidEncoded = encodeURIComponent(encodeURIComponent(taxonID));
 
-        fetch(import.meta.env.VITE_TAXON_DESCRIPTIONS_URL + '/' + lsidEncoded.substring(lsidEncoded.length - 2) + '/' + lsidEncoded + '.json'
+        fetch(import.meta.env.VITE_TAXON_DESCRIPTIONS_URL + '/' + lsidEncoded.substring(lsidEncoded.length - 2).toLowerCase() + '/' + lsidEncoded + '.json'
         )
             .then((response) => response.json())
             .then((json) => {

@@ -116,4 +116,12 @@ class MapFetcherTest {
         assertEquals(20000, scaledForAcacia.get(3)[1]);
         assertNull(scaledForAcacia.get(4)[1]);
     }
+
+    @Test
+    void shardDir_alwaysReturnsLowercaseLastTwoChars() {
+        assertEquals("vz", MapFetcher.shardDir("https%3A%2F%2Fwww.catalogueoflife.org%2Fdata%2Ftaxon%2F64PVZ"));
+        assertEquals("3b", MapFetcher.shardDir("https%3A%2F%2Fbiodiversity.org.au%2Fafd%2Ftaxa%2Fe268984f-e9c2-4082-9f2d-894eaa4aef3B"));
+        assertEquals("3b", MapFetcher.shardDir("https%3A%2F%2Fbiodiversity.org.au%2Fafd%2Ftaxa%2Fe268984f-e9c2-4082-9f2d-894eaa4aef3b"));
+        assertEquals("a", MapFetcher.shardDir("A"));
+    }
 }

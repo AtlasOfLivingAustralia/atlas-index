@@ -135,7 +135,7 @@ function CachedMapView({ result, isMobile, showOccurrences, onToggleOccurrences,
 
     /** Build the path prefix for this guid. */
     function guidPath(encodedGuid: string): string {
-        const shard = encodedGuid.slice(-2);
+        const shard = encodedGuid.slice(-2).toLowerCase();
         return `${baseUrl}/${shard}/${encodedGuid}`;
     }
 

@@ -212,14 +212,14 @@ public class TraitsFetcher {
 
     /**
      * Returns the output directory for a given lsid, creating it if needed.
-     * Layout: {traitsDir}/austraits/{last2LsidChars}/{urlEncodedLsid}*
+     * Layout: {traitsDir}/austraits/{lowercaseLast2LsidChars}/{urlEncodedLsid}*
      */
     static File taxonDir(String lsid) throws IOException {
         String encoded = URLEncoder.encode(lsid, StandardCharsets.UTF_8);
-        // use last 2 chars of the encoded lsid for directory sharding
-        String shard = encoded.length() >= 2
+        // use last 2 chars of the encoded lsid (lowercased for case-insensitive filesystems) for directory sharding
+        String shard = (encoded.length() >= 2
                 ? encoded.substring(encoded.length() - 2)
-                : encoded;
+                : encoded).toLowerCase(Locale.ROOT);
         File dir = new File(traitsDir + "/austraits/" + shard);
         if (!dir.exists()) {
             dir.mkdirs();

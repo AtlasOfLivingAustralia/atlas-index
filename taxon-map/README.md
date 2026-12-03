@@ -16,7 +16,7 @@ For each accepted taxon GUID in the configured CSV, renders:
 Output
 
 - base files written to `{outputDir}/`
-- taxon specific files written to `{outputDir}/{last2EncodedChars}/`
+- taxon specific files written to `{outputDir}/{lowercaseLast2EncodedChars}/`
 
 ## Output layout
 

@@ -124,7 +124,7 @@ function TraitsView({result, isMobile}: MapViewProps) {
 
         // doubly encoded; once for the file name, once for the CDN/server that translates URL encoding to file name
         const lsidEncoded = encodeURIComponent(encodeURIComponent(result.guid));
-        const last2 = lsidEncoded.substring(lsidEncoded.length - 2);
+        const last2 = lsidEncoded.substring(lsidEncoded.length - 2).toLowerCase();
         return import.meta.env.VITE_TAXON_TRAITS_URL + '/' + source + '/' + last2 + '/' + lsidEncoded + ext;
     }
 

@@ -15,10 +15,10 @@ For each accepted taxon in the configured kingdom, calls the AusTraits API and w
 ## Output layout
 
 ```
-{traitsDir}/austraits/{last2LsidChars}/{urlEncodedLsid}_count.json
-{traitsDir}/austraits/{last2LsidChars}/{urlEncodedLsid}_summary.json
-{traitsDir}/austraits/{last2LsidChars}/{urlEncodedLsid}_data.csv
-{traitsDir}/lists/{last2LsidChars}/{urlEncodedLsid}.json
+{traitsDir}/austraits/{lowercaseLast2LsidChars}/{urlEncodedLsid}_count.json
+{traitsDir}/austraits/{lowercaseLast2LsidChars}/{urlEncodedLsid}_summary.json
+{traitsDir}/austraits/{lowercaseLast2LsidChars}/{urlEncodedLsid}_data.csv
+{traitsDir}/lists/{lowercaseLast2LsidChars}/{urlEncodedLsid}.json
 {traitsDir}/lists/metadata/{metadataId}.json
 ```
 

@@ -14,6 +14,7 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
@@ -225,8 +226,10 @@ public class Merge {
                 // enough, then this will need to be adjusted. Maybe first 2 characters of a hash of guid instead of
                 // the guid?
 
-                String encodedGuid = URLEncoder.encode(guid);
-                String rightChar = encodedGuid.substring(encodedGuid.length() - 2);
+                String encodedGuid = URLEncoder.encode(guid, StandardCharsets.UTF_8);
+                String rightChar = (encodedGuid.length() >= 2
+                        ? encodedGuid.substring(encodedGuid.length() - 2)
+                        : encodedGuid).toLowerCase(Locale.ROOT);
 
                 File file = new File(mergeDir + "/" + rightChar + "/" + encodedGuid + ".json");
                 file.getParentFile().mkdirs();

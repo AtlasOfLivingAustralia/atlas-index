@@ -74,7 +74,7 @@ function ResourcesView({result, isMobile}: MapViewProps) {
 
         // Fetch pre-built BHL results from the static taxon-bhl directory, see taxon-bhl tool
         const guidEncoded = encodeURIComponent(encodeURIComponent(result.guid));
-        const last2 = guidEncoded.substring(guidEncoded.length - 2);
+        const last2 = guidEncoded.substring(guidEncoded.length - 2).toLowerCase();
         const bhlFileUrl = import.meta.env.VITE_TAXON_BHL_URL + '/' + last2 + '/' + guidEncoded + '.json';
 
         setLoading(true);

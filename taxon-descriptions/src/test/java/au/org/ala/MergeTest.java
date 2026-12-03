@@ -72,7 +72,7 @@ public class MergeTest {
         // 6. Verify the merged JSON file
         String guid = "urn:lsid:biodiversity.org.au:afd.taxon:1234";
         String encodedGuid = URLEncoder.encode(guid, StandardCharsets.UTF_8);
-        String rightChar = encodedGuid.substring(encodedGuid.length() - 2);
+        String rightChar = encodedGuid.substring(encodedGuid.length() - 2).toLowerCase(Locale.ROOT);
         File outputFile = mergeDir.resolve(rightChar).resolve(encodedGuid + ".json").toFile();
 
         assertTrue(outputFile.exists(), "Output file should exist: " + outputFile.getAbsolutePath());
@@ -161,7 +161,7 @@ public class MergeTest {
 
         String guid = "urn:test:guid:1";
         String encodedGuid = URLEncoder.encode(guid, StandardCharsets.UTF_8);
-        String rightChar = encodedGuid.substring(encodedGuid.length() - 2);
+        String rightChar = encodedGuid.substring(encodedGuid.length() - 2).toLowerCase(Locale.ROOT);
         File outputFile = mergeDir.resolve(rightChar).resolve(encodedGuid + ".json").toFile();
 
         assertTrue(outputFile.exists());
@@ -177,5 +177,66 @@ public class MergeTest {
                 .toList();
 
         assertEquals(Arrays.asList("Introduction", "Identification", "Habitat"), contentFields);
+    }
+
+    @Test
+    void testMergeUsesLowercaseShardDirectoryAndPreservesFilenameCase() throws Exception {
+        Path inputDir = tempDir.resolve("input3");
+        Files.createDirectories(inputDir);
+        Path mergeDir = tempDir.resolve("merge3");
+        Files.createDirectories(mergeDir);
+
+        String upperGuid = "https://www.catalogueoflife.org/data/taxon/64PVZ";
+        String lowerGuid = "https://biodiversity.org.au/afd/taxa/e268984f-e9c2-4082-9f2d-894eaa4aef3b";
+        String upperHexGuid = "https://biodiversity.org.au/afd/taxa/e268984f-e9c2-4082-9f2d-894eaa4aef3B";
+
+        File acceptedCsv = tempDir.resolve("accepted3.csv").toFile();
+        try (FileWriter writer = new FileWriter(acceptedCsv)) {
+            writer.write("guid,scientificName,genus_s,family_s,order_s,class_s,phylum_s,kingdom_s\n");
+            writer.write(upperGuid + ",Taxon Upper,Taxon,Family,Order,Class,Phylum,Kingdom\n");
+            writer.write(upperHexGuid + ",Taxon UpperHex,Taxon,Family,Order,Class,Phylum,Kingdom\n");
+            writer.write(lowerGuid + ",Taxon Lower,Taxon,Family,Order,Class,Phylum,Kingdom\n");
+        }
+
+        File overrideFile = tempDir.resolve("overrides3.json").toFile();
+        try (FileWriter writer = new FileWriter(overrideFile)) {
+            writer.write("{}\n");
+        }
+
+        Map<String, Object> sourceTaxa = new HashMap<>();
+        for (String guid : Arrays.asList(upperGuid, upperHexGuid, lowerGuid)) {
+            Map<String, String> record = new LinkedHashMap<>();
+            record.put("url", "https://example.com/" + guid);
+            record.put("Description", "Sample description for " + guid);
+            sourceTaxa.put(guid, record);
+        }
+        Map<String, Object> sourceJson = new HashMap<>();
+        sourceJson.put("taxa", sourceTaxa);
+        new ObjectMapper().writeValue(inputDir.resolve("sample.json").toFile(), sourceJson);
+
+        List<Map<String, Object>> sources = new ArrayList<>();
+        Map<String, Object> sourceConfig = new HashMap<>();
+        sourceConfig.put("filename", "sample");
+        sourceConfig.put("name", "Sample Source");
+        sourceConfig.put("attribution", "Attribution");
+        sourceConfig.put("fields", Collections.singletonList("Description"));
+        sources.add(sourceConfig);
+
+        Merge merge = new Merge("https://wikipedia.org", inputDir.toString(), acceptedCsv.getAbsolutePath(), mergeDir.toString(), overrideFile.getAbsolutePath());
+        merge.mergeSources(sources);
+
+        String encodedUpper = URLEncoder.encode(upperGuid, StandardCharsets.UTF_8);
+        Path upperOutput = mergeDir.resolve("vz").resolve(encodedUpper + ".json");
+        assertTrue(Files.exists(upperOutput), "Expected file under lowercase 'vz' shard");
+        assertEquals("vz", upperOutput.toRealPath().getParent().getFileName().toString(),
+                "On-disk shard directory must be lowercase even on case-insensitive filesystems");
+        assertEquals(encodedUpper + ".json", upperOutput.toRealPath().getFileName().toString(),
+                "Filename casing must be preserved");
+
+        String encodedLower = URLEncoder.encode(lowerGuid, StandardCharsets.UTF_8);
+        Path lowerOutput = mergeDir.resolve("3b").resolve(encodedLower + ".json");
+        assertTrue(Files.exists(lowerOutput), "Expected file under lowercase '3b' shard");
+        assertEquals("3b", lowerOutput.toRealPath().getParent().getFileName().toString(),
+                "On-disk shard directory must be lowercase '3b' even when uppercase '3B' was written first");
     }
 }

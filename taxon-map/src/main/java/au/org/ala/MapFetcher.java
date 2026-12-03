@@ -332,7 +332,7 @@ public class MapFetcher {
 
         void process() throws Exception {
             String encodedGuid = URLEncoder.encode(guid, StandardCharsets.UTF_8);
-            String shard = encodedGuid.length() >= 2 ? encodedGuid.substring(encodedGuid.length() - 2) : encodedGuid;
+            String shard = shardDir(encodedGuid);
 
             File taxonDir = new File(outputDir + "/" + shard);
             taxonDir.mkdirs();
@@ -1232,7 +1232,7 @@ public class MapFetcher {
 
                 String distLayerId = "dist_" + geomIdxObj;
                 String encodedGuid = URLEncoder.encode(lsid, StandardCharsets.UTF_8);
-                String shard = encodedGuid.length() >= 2 ? encodedGuid.substring(encodedGuid.length() - 2) : encodedGuid;
+                String shard = shardDir(encodedGuid);
                 File taxonDir = new File(outputDir + "/" + shard);
                 taxonDir.mkdirs();
 
@@ -1298,6 +1298,11 @@ public class MapFetcher {
             System.out.println(ts() + "  WARN could not fetch name for dataResource " + dataResourceUid + ": " + e.getMessage());
         }
         return dataResourceUid;
+    }
+
+    static String shardDir(String encodedGuid) {
+        String shard = encodedGuid.length() >= 2 ? encodedGuid.substring(encodedGuid.length() - 2) : encodedGuid;
+        return shard.toLowerCase(Locale.ROOT);
     }
 
     static List<Map<String, Object>> getDistributions(String guid) {

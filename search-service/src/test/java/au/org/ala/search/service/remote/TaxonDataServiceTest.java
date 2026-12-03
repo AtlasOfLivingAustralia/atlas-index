@@ -9,11 +9,21 @@ package au.org.ala.search.service.remote;
 import au.org.ala.search.repo.TaxonDataPostgresRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
 import java.lang.reflect.Method;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Pure-logic unit tests for {@link TaxonDataService}'s {@code sanitizeHtml} helper. No Spring
@@ -94,5 +104,33 @@ class TaxonDataServiceTest {
         String result = sanitizeHtml("");
 
         assertThat(result).isEqualTo("<p></p>");
+    }
+
+    @Test
+    void updateDescriptions_usesLowercaseShardDirectoryAndPreservesFilenameCase(@TempDir Path tempDir) throws Exception {
+        StaticFileStoreService staticFileStoreService = mock(StaticFileStoreService.class);
+        TaxonDataService service = new TaxonDataService(
+                mock(TaxonDataPostgresRepository.class),
+                new AuditService(null),
+                staticFileStoreService,
+                new ObjectMapper());
+
+        String taxonId = "https://www.catalogueoflife.org/data/taxon/64PVZ";
+        String encodedTaxon = URLEncoder.encode(taxonId, StandardCharsets.UTF_8);
+        String expectedPath = "/taxon-descriptions/vz/" + encodedTaxon + ".json";
+
+        File existingFile = tempDir.resolve("existing.json").toFile();
+        Files.writeString(existingFile.toPath(),
+                "[{\"name\":\"Wikipedia\",\"url\":\"https://en.wikipedia.org/wiki/Test\",\"attribution\":\"Wiki\",\"summary\":\"<p>Old</p>\"}]");
+
+        when(staticFileStoreService.get(expectedPath)).thenReturn(existingFile);
+
+        boolean updated = service.updateDescriptions(
+                taxonId,
+                "[{\"source\":\"Wikipedia\",\"field\":\"summary\",\"value\":\"<p>New</p>\"}]");
+
+        assertThat(updated).isTrue();
+        verify(staticFileStoreService).get(expectedPath);
+        verify(staticFileStoreService).copyToFileStore(any(File.class), eq(expectedPath), eq(true));
     }
 }

@@ -23,6 +23,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -149,7 +150,9 @@ public class TaxonDataService {
      */
     public boolean updateDescriptions(String taxonConceptId, String overrideJson) throws IOException {
         String encodedTaxon = URLEncoder.encode(taxonConceptId, StandardCharsets.UTF_8);
-        String dir = encodedTaxon.substring(encodedTaxon.length() - 2);
+        String dir = (encodedTaxon.length() >= 2
+                ? encodedTaxon.substring(encodedTaxon.length() - 2)
+                : encodedTaxon).toLowerCase(Locale.ROOT);
         String filePath = "/taxon-descriptions/" + dir + "/" + encodedTaxon + ".json";
         File descriptionsJsonFile = staticFileStoreService.get(filePath);
         if (descriptionsJsonFile == null) {
