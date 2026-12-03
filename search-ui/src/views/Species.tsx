@@ -165,7 +165,7 @@ function Species({setBreadcrumbs, isMobile}: { setBreadcrumbs: (crumbs: Breadcru
         // doubly encoded; once for the file name, once for service (e.g. Cloudfront or http-server) that translate the URL encoding to the file name
         var lsidEncoded = encodeURIComponent(encodeURIComponent(lsid));
 
-        fetch(import.meta.env.VITE_TAXON_DESCRIPTIONS_URL + '/' + lsidEncoded.substring(lsidEncoded.length - 2) + '/' + lsidEncoded + '.json'
+        fetch(import.meta.env.VITE_TAXON_DESCRIPTIONS_URL + '/' + lsidEncoded.substring(lsidEncoded.length - 2).toLowerCase() + '/' + lsidEncoded + '.json'
         ).then((response) => response.json()).then((json) => {
             setDescriptions(json);
         }).catch(() => {
