@@ -85,7 +85,7 @@ function ClassificationView({result, isMobile}: ViewProps) {
             content={<>
                 Classification of organisms allows us to group them and
                 imply how they are related to each other. This includes
-                a hierarchy of ranks e.g. kingdom, phylum etc. for more
+                a hierarchy of ranks, e.g., kingdom, phylum etc. For more
                 information see&nbsp;
                 <a target="_blank" href={import.meta.env.VITE_TAXONOMY_INTRO_URL}
                    className={classes.speciesLink} style={{fontSize: isMobile ? '14px' : '16px'}}>

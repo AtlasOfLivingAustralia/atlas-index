@@ -463,6 +463,28 @@
     overflow-x: hidden;
 }
 
+.refineToggleBtn {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ala-accent-color, #c44d34);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.refineToggleBtn:hover {
+    text-decoration: underline;
+}
+
+.refineToggleBtn:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 3px;
+}
+
 @media (max-width: 768px) {
     .refineItem {
         font-size: 12px;

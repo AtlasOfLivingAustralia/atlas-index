@@ -18,6 +18,8 @@ For each accepted taxon in the configured kingdom, calls the AusTraits API and w
 {traitsDir}/austraits/{last2LsidChars}/{urlEncodedLsid}_count.json
 {traitsDir}/austraits/{last2LsidChars}/{urlEncodedLsid}_summary.json
 {traitsDir}/austraits/{last2LsidChars}/{urlEncodedLsid}_data.csv
+{traitsDir}/lists/{last2LsidChars}/{urlEncodedLsid}.json
+{traitsDir}/lists/metadata/{metadataId}.json
 ```
 
 Files that already exist are skipped, so the run can be safely restarted.
@@ -26,12 +28,12 @@ Files that already exist are skipped, so the run can be safely restarted.
 
 Get the accepted names CSV (same file used by taxon-descriptions):
 ```shell
-curl "https://{search-service}/v1/bie/download?q=-acceptedConceptID:*%20AND%20idxtype:TAXON&fields=guid,scientificName,rk_genus,rk_family,rk_order,rk_class,rk_phylum,rk_kingdom" -o /data/taxon-traits/accepted.csv
+curl "https://{search-service}/v1/bie/download?q=-acceptedConceptID:*%20AND%20idxtype:TAXON&fields=guid,scientificName,rk_genus,rk_family,rk_order,rk_class,rk_phylum,rk_kingdom" -o /data/search-service/data/accepted25.csv
 ```
 
 Confirm row count:
 ```shell
-wc -l /data/taxon-traits/accepted.csv
+wc -l /data/search-service/data/accepted25.csv
 ```
 
 ## Run austraits-api locally
@@ -50,19 +52,28 @@ mvn package
 
 ## Run
 
+Run all configured trait sources (default):
 ```shell
 java -jar target/taxon-traits-0.0.1-SNAPSHOT-jar-with-dependencies.jar ./config.json
+```
+
+Or specify a single source (`austraits`, `birdtraits`, or `all`):
+```shell
+java -jar target/taxon-traits-0.0.1-SNAPSHOT-jar-with-dependencies.jar ./config.json austraits
+java -jar target/taxon-traits-0.0.1-SNAPSHOT-jar-with-dependencies.jar ./config.json birdtraits
 ```
 
 ## Configuration
 
 | Key | Description | Default |
 |-----|-------------|---------|
-| `austraitsUrl` | Base URL for the AusTraits API | required |
-| `acceptedCsv` | Path to accepted.csv | required |
+| `austraitsUrl` | Base URL for the AusTraits API | optional |
+| `acceptedCsv` | Path to accepted.csv | optional (required for AusTraits) |
 | `traitsDir` | Root output directory | required |
 | `traitsThreads` | Concurrent fetch threads | `5` |
-| `kingdomFilter` | Comma-separated kingdoms to include | `Plantae` |
+| `listsUrl` | Base URL for species-lists WS | `https://lists-ws.ala.org.au` |
+| `listsUiUrl` | Base URL for species-lists UI links | `https://lists.ala.org.au/list` |
+| `sources` | Array of trait source configs (`austraits`, `species-list`) | required |
 
 Example `config.json`:
 ```json
@@ -71,7 +82,25 @@ Example `config.json`:
   "acceptedCsv": "/data/taxon-traits/accepted.csv",
   "traitsDir": "/data/taxon-traits",
   "traitsThreads": 10,
-  "kingdomFilter": "Plantae"
+  "listsUrl": "https://lists-ws.ala.org.au",
+  "listsUiUrl": "https://lists.ala.org.au/list",
+  "sources": [
+    {
+      "name": "austraits",
+      "type": "austraits",
+      "kingdomFilter": "Plantae"
+    },
+    {
+      "name": "birdtraits",
+      "type": "species-list",
+      "id": "dr5222",
+      "metadataId": "dr35542",
+      "excludeFields": ["Genus_name", "Species_name", "Subspecies_name"],
+      "metadataKeyAliases": {
+        "Body_length_average": "Body_length"
+      }
+    }
+  ]
 }
 ```
 

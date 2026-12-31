@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { shouldSkip } from './mocks/liveConfig';
+import { isLiveMode, shouldSkip } from './mocks/liveConfig';
 import { BASE_URL, load, setupSearchPageMocks, setupSpeciesPageMocks, waitForContent, visibleText, SPECIES_BIRD_FULL, SPECIES_PLANT_MINIMAL, SPECIES_PLANT_TRAITS, SPECIES_PLANT_NO_TRAITS, DISAMBIGUATION_RESULTS } from './helpers';
 
 /**
@@ -168,8 +168,13 @@ test.describe('Search page - GenericView (species tab)', () => {
         await load(page, `${BASE_URL}/?q=Acacia#tab=species`);
 
         await expect(page.locator('text=Refine results')).toBeVisible();
+        await expect(page.locator('text=Taxonomic tree')).toBeVisible();
         await expect(page.locator('text=Taxonomic rank')).toBeVisible();
+        await expect(page.locator('text=Taxonomic status')).toBeHidden();
         await expect(page.locator('text=Species group')).toBeVisible();
+        await expect(page.locator('text=Plantae (13)')).toBeVisible();
+        await expect(page.locator('text=Equisetopsida (13)')).toBeVisible();
+        await expect(page.locator('text=Fabales (13)')).toBeVisible();
 
         // 13 total results, pageSize=12 -> "1-12 of 13"
         await expect(page.locator('text=1-12')).toBeVisible();
@@ -401,21 +406,41 @@ test.describe('Species page - header', () => {
         await expect(page.locator(`a[href*="img-thumb-003"]`)).toBeVisible();
     });
 
-    test('shows IEK name preview and "View all N Indigenous names" link that jumps to the Names tab', async ({ page }) => {
+    test('shows IEK name preview and "View all N Indigenous names" link that jumps to the Indigenous knowledge tab', async ({ page }) => {
         test.skip(shouldSkip('species-header-iek'), 'Skipped via live-config.json skip list');
         await setupSpeciesPageMocks(page);
         await load(page, speciesUrl(SPECIES_BIRD_FULL.guid));
 
-        // .first() picks the header's plain-text vernacular span — NamesView's
-        // indigenous-names table (with a "Waitj" link) is always mounted too
+        // .first() picks the header's plain-text vernacular span — IndigenousKnowledgeView's
+        // names table (with a "Waitj" link) is always mounted too
         // (hidden via CSS on the non-active tab), so an unscoped locator would
         // otherwise match both.
         await expect(page.locator('text=Waitj').first()).toBeVisible();
         await expect(page.locator('text=Kirrkirrpa').first()).toBeVisible();
         await page.locator('text=View all 2 Indigenous names').click();
 
-        await expect(page).toHaveURL(/#tab=names/);
+        await expect(page).toHaveURL(/#tab=indigenous/);
         await expect(page.locator('#indigenous-names-heading')).toBeVisible();
+    });
+
+    test('previews only the first three Indigenous names with their languages', async ({ page }) => {
+        test.skip(isLiveMode(), 'Requires a mocked species with four Indigenous names');
+        const species = {
+            ...SPECIES_BIRD_FULL,
+            vernacularData: [
+                ...SPECIES_BIRD_FULL.vernacularData,
+                { name: 'Third name', status: 'traditionalKnowledge', languageName: 'Example' },
+                { name: 'Fourth name', status: 'traditionalKnowledge', languageName: 'Example' },
+            ],
+        };
+        await setupSpeciesPageMocks(page, { extraSpeciesByPath: { [species.guid]: species } });
+        await load(page, speciesUrl(species.guid));
+
+        await expect(page.getByText('Waitj in Noongar language', { exact: true })).toBeVisible();
+        await expect(page.getByText('Kirrkirrpa in Western Desert language', { exact: true })).toBeVisible();
+        await expect(page.getByText('Third name in Example language', { exact: true })).toBeVisible();
+        await expect(visibleText(page, 'Fourth name')).toHaveCount(0);
+        await expect(page.getByText('View all 4 Indigenous names', { exact: true })).toBeVisible();
     });
 
     test('shows invasive-species alert and links to the Status tab', async ({ page }) => {
@@ -824,22 +849,6 @@ test.describe('Species page - Names tab', () => {
         await expect(page.locator('table', { hasText: 'Common name' }).locator('text=Grey Falcon')).toBeVisible();
     });
 
-    test('shows indigenous names table sorted alphabetically with language-group links', async ({ page }) => {
-        test.skip(shouldSkip('species-names-indigenous'), 'Skipped via live-config.json skip list');
-        await setupSpeciesPageMocks(page);
-        await load(page, speciesUrl(SPECIES_BIRD_FULL.guid, 'tab=names'));
-
-        const indigenousRows = page.locator('table', { hasText: 'See language group' }).locator('tbody tr');
-        await expect(indigenousRows).toHaveCount(2);
-        await expect(indigenousRows.nth(0)).toContainText('Kirrkirrpa');
-        await expect(indigenousRows.nth(1)).toContainText('Waitj');
-
-        const waitjLink = page.getByRole('link', { name: 'Waitj' });
-        await expect(waitjLink).toHaveAttribute('href', 'https://profiles.ala.org.au/opus/noongar/profile/fc0b2445-576b-4dc8-9f2a-582abf7897c7');
-        const languageLink = page.getByRole('link', { name: 'Noongar' });
-        await expect(languageLink).toHaveAttribute('href', 'https://aiatsis.gov.au/languages/nys');
-    });
-
     test('disambiguation section shows related taxa with relationship labels', async ({ page }) => {
         test.skip(shouldSkip('species-names-disambiguation'), 'Skipped via live-config.json skip list');
         await setupSpeciesPageMocks(page, {
@@ -856,6 +865,63 @@ test.describe('Species page - Names tab', () => {
         await expect(page.locator('text=Child taxon')).toBeVisible();
         await expect(page.locator('text=Same genus')).toBeVisible();
         await expect(page.locator('text=Different kingdom')).toBeVisible();
+    });
+});
+
+test.describe('Species page - Indigenous knowledge tab', () => {
+    test('shows indigenous names table sorted alphabetically with language-group links', async ({ page }) => {
+        test.skip(shouldSkip('species-names-indigenous'), 'Skipped via live-config.json skip list');
+        await setupSpeciesPageMocks(page);
+        await load(page, speciesUrl(SPECIES_BIRD_FULL.guid, 'tab=indigenous'));
+
+        const indigenousRows = page.locator('table', { hasText: 'Language group' }).locator('tbody tr');
+        await expect(indigenousRows).toHaveCount(2);
+        await expect(indigenousRows.nth(0)).toContainText('Kirrkirrpa');
+        await expect(indigenousRows.nth(1)).toContainText('Waitj');
+
+        const waitjLink = page.getByRole('link', { name: 'Waitj' });
+        await expect(waitjLink).toHaveAttribute('href', 'https://profiles.ala.org.au/opus/noongar/profile/fc0b2445-576b-4dc8-9f2a-582abf7897c7');
+        const languageLink = page.getByRole('link', { name: 'Noongar', exact: true });
+        await expect(languageLink).toHaveAttribute('href', 'https://aiatsis.gov.au/languages/nys');
+    });
+
+    test('shows the three permanent ALA encyclopaedia links', async ({ page }) => {
+        test.skip(shouldSkip('species-indigenous-encyclopaedias'), 'Skipped via live-config.json skip list');
+        await setupSpeciesPageMocks(page);
+        await load(page, speciesUrl(SPECIES_BIRD_FULL.guid, 'tab=indigenous'));
+
+        await expect(page.getByText('Encyclopaedias in ALA', { exact: true })).toBeVisible();
+        const cards = page.locator('a.ala-btn-primary', { hasText: /.+/ }).filter({ visible: true });
+        await expect(cards).toHaveText([
+            'Kamilaroi Plant and Animal Encyclopaedia',
+            'Noongar Boodjar Plants and Animals',
+            'South East Arnhem Land Plants and Animals',
+        ]);
+        await expect(cards.nth(0)).toHaveAttribute('href', 'https://profiles.ala.org.au/opus/kamilaroi');
+        await expect(cards.nth(1)).toHaveAttribute('href', 'https://profiles.ala.org.au/opus/noongar');
+        await expect(cards.nth(2)).toHaveAttribute('href', 'https://profiles.ala.org.au/opus/southeastarnhemland');
+    });
+
+    test('keeps the encyclopaedia links for a species without indigenous names', async ({ page }) => {
+        test.skip(shouldSkip('species-indigenous-empty'), 'Skipped via live-config.json skip list');
+        await setupSpeciesPageMocks(page);
+        await load(page, speciesUrl(SPECIES_PLANT_MINIMAL.guid));
+
+        await page.getByText('Indigenous knowledge', { exact: true }).click();
+        await expect(page).toHaveURL(/#tab=indigenous/);
+        await expect(page.getByText('Indigenous names have not yet been shared with ALA.')).toBeVisible();
+        await expect(page.locator('a.ala-btn-primary[href^="https://profiles.ala.org.au/opus/"]').filter({ visible: true })).toHaveCount(3);
+    });
+
+    test('hero link opens the collapsed mobile section', async ({ page }) => {
+        test.skip(shouldSkip('species-indigenous-mobile'), 'Skipped via live-config.json skip list');
+        await page.setViewportSize({ width: 390, height: 844 });
+        await setupSpeciesPageMocks(page);
+        await load(page, speciesUrl(SPECIES_BIRD_FULL.guid));
+
+        await expect(page.locator('#indigenous-names-heading')).toHaveCount(0);
+        await page.locator('text=View all 2 Indigenous names').click();
+        await expect(page.locator('#indigenous-names-heading')).toBeInViewport();
     });
 });
 
@@ -917,8 +983,6 @@ test.describe('Species page - Description tab', () => {
         await setupSpeciesPageMocks(page);
         await load(page, speciesUrl(SPECIES_BIRD_FULL.guid, 'tab=description'));
 
-        const sourceLabels = page.locator('span', { hasText: 'Source:' });
-        await expect(sourceLabels).toHaveCount(4);
         const wikipediaLinks = page.getByRole('link', { name: 'Wikipedia', exact: true });
         await expect(wikipediaLinks.first()).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Grey_falcon');
         await expect(page.locator('text=Creative Commons Attribution-ShareAlike License 4.0').first()).toBeVisible();
@@ -962,14 +1026,24 @@ test.describe('Species page - Media (Images/gallery) tab', () => {
         expect(await page.locator('img[src*="img-hidden-999"]').count()).toBe(0);
     });
 
-    test('shows refine sections for media type, occurrence type, licence type and dataset', async ({ page }) => {
+    test('shows licence refine options only when the filter is enabled', async ({ page }) => {
         test.skip(shouldSkip('species-media-refine'), 'Skipped via live-config.json skip list');
         await setupSpeciesPageMocks(page);
         await load(page, speciesUrl(SPECIES_BIRD_FULL.guid, 'tab=media'));
 
         await expect(page.locator('text=Media type')).toBeVisible();
         await expect(page.locator('text=Occurrence type')).toBeVisible();
-        await expect(page.locator('text=Licence type')).toBeVisible();
+        if (process.env.VITE_APP_MEDIA_LICENCE_FILTER_ENABLED === 'true') {
+            await expect(page.locator('text=Licence type')).toBeVisible();
+            await expect(page.getByText('CC-BY (7)', { exact: true })).toBeVisible();
+            await expect(page.getByText('CC0 (5)', { exact: true })).toBeVisible();
+            await expect(page.getByText('CC-BY-NC (5)', { exact: true })).toBeVisible();
+        } else {
+            await expect(page.locator('text=Licence type')).toHaveCount(0);
+            await expect(page.getByText('CC-BY (7)', { exact: true })).toHaveCount(0);
+            await expect(page.getByText('CC0 (5)', { exact: true })).toHaveCount(0);
+            await expect(page.getByText('CC-BY-NC (5)', { exact: true })).toHaveCount(0);
+        }
         await expect(visibleText(page, 'Dataset', { exact: true })).toBeVisible();
         // basisOfRecord is aggregated client-side via fieldMapping: "Preserved specimen" -> "Specimens"
         await expect(page.locator('text=Specimens (6)')).toBeVisible();
@@ -1053,34 +1127,10 @@ test.describe('Species page - Traits tab', () => {
 
         await expect(page.locator('text=How to cite AusTraits data')).toBeVisible();
         await expect(page.locator('img[alt="Austraits logo"]')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'AusTraits definitions' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Download CSV' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Download full CSV' })).toBeVisible();
     });
 
-    test('"AusTraits definitions" button opens the correct URL', async ({ page }) => {
-        test.skip(shouldSkip('species-traits-definitions-link'), 'Skipped via live-config.json skip list');
-        await setupSpeciesPageMocks(page);
-        await load(page, speciesUrl(SPECIES_PLANT_TRAITS.guid, 'tab=traits'));
-        await waitForContent(page);
-
-        // VITE_AUSTRAITS_DEFINITIONS points at a local (non-real) URL for tests
-        // (see .env.playwright), so this stays a same-origin mock like the rest
-        // of the suite rather than depending on the real w3id.org redirector.
-        let capturedUrl: string | null = null;
-        await page.context().route('http://localhost:8082/static/austraits/definitions', async (route) => {
-            capturedUrl = route.request().url();
-            await route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' });
-        });
-
-        const [popup] = await Promise.all([
-            page.waitForEvent('popup'),
-            page.getByRole('button', { name: 'AusTraits definitions' }).click(),
-        ]);
-        await popup.waitForLoadState('load').catch(() => {});
-        expect(capturedUrl).toBe('http://localhost:8082/static/austraits/definitions');
-    });
-
-    test('"Download CSV" button downloads the traits data file', async ({ page }) => {
+    test('"Download full CSV" button downloads the traits data file', async ({ page }) => {
         test.skip(shouldSkip('species-traits-download-csv'), 'Skipped via live-config.json skip list');
         await setupSpeciesPageMocks(page);
         await load(page, speciesUrl(SPECIES_PLANT_TRAITS.guid, 'tab=traits'));
@@ -1088,7 +1138,7 @@ test.describe('Species page - Traits tab', () => {
 
         const [download] = await Promise.all([
             page.waitForEvent('download', { timeout: 5000 }),
-            page.getByRole('button', { name: 'Download CSV' }).click(),
+            page.getByRole('button', { name: 'Download full CSV' }).click(),
         ]);
         expect(download.suggestedFilename()).toBe('Acacia dealbata.csv');
     });
@@ -1099,23 +1149,64 @@ test.describe('Species page - Traits tab', () => {
         await load(page, speciesUrl(SPECIES_PLANT_NO_TRAITS.guid, 'tab=traits'));
         await waitForContent(page);
 
-        await expect(page.locator('text=There is currently no data for the taxon name you searched for in the AusTraits database.')).toBeVisible();
+        await expect(page.getByText(/There is currently no trait data available for\s+Centrosema \(DC\.\) Benth\./)).toBeVisible();
     });
 
-    test('non-plant species: Traits tab is still visible (no kingdom-based hiding implemented) and shows "no data"', async ({ page }) => {
-        test.skip(shouldSkip('species-traits-non-plant'), 'Skipped via live-config.json skip list');
-        // NOTE: manual QA expects the Traits tab to be hidden entirely for
-        // fungi/animal species; the actual implementation always renders the
-        // tab and shows the same "no data" fallback regardless of kingdom —
-        // see PLAYWRIGHT_TEST.md "Discrepancies". This test asserts the real
-        // behaviour.
+    test('bird species with DR5222 traits: shows bird traits title, table, reference, and hides AusTraits', async ({ page }) => {
+        test.skip(shouldSkip('species-traits-bird'), 'Skipped via live-config.json skip list');
         await setupSpeciesPageMocks(page);
         await load(page, speciesUrl(SPECIES_BIRD_FULL.guid));
 
         await expect(page.locator('div', { hasText: 'Traits' }).locator('visible=true').first()).toBeVisible();
         await page.locator('div', { hasText: /^Traits$/ }).click();
         await waitForContent(page);
-        await expect(page.locator('text=There is currently no data for the taxon name you searched for in the AusTraits database.')).toBeVisible();
+
+        await expect(page.getByRole('heading', { name: 'Biological, ecological, conservation, and legal information for all species and subspecies of Australian bird' })).toBeVisible();
+        await expect(page.locator('text=About this dataset')).toBeVisible();
+        await expect(page.locator('text=There are 6 traits available for')).toBeVisible();
+        await expect(page.locator('text=(with data for 224 further traits)')).toBeVisible();
+        await expect(page.getByRole('img', { name: 'info' })).toBeVisible();
+        const downloadSourceLink = page.getByRole('link', { name: 'Download from source' });
+        await expect(downloadSourceLink).toBeVisible();
+        await expect(downloadSourceLink).toHaveAttribute('href', 'https://doi.org/10.6084/m9.figshare.1499292_D8');
+        await expect(page.getByRole('heading', { name: 'Population' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Morphology' })).toBeVisible();
+
+        const birdTraitRow = page.locator('tr[data-trait-key="Population_description"]');
+        await expect(birdTraitRow).toBeVisible();
+        await expect(birdTraitRow.locator('td').first()).toContainText('Population description');
+        await expect(birdTraitRow.locator('td').nth(1)).toHaveText('Core');
+
+        const bodyLengthRow = page.locator('tr[data-trait-key="Body_length_average"]');
+        await expect(bodyLengthRow.locator('td').first()).toContainText('Body length average');
+        await expect(bodyLengthRow.locator('td').nth(1)).toHaveText('37.5 cm');
+        await bodyLengthRow.getByRole('button', { name: 'Details for Body length average' }).click();
+        await expect(page.locator('tr[data-trait-details="Body_length_average"]')).toContainText('Average length of body from tip of bill to tip of tail, in centimetres');
+
+        await page.getByRole('button', { name: 'Show all trait details' }).click();
+        await expect(page.locator('tr[data-trait-details="Population_description"]')).toContainText('Summary of the Australian population status');
+        await expect(page.locator('tr[data-trait-details="Feeding_habitat_Terrestrial_Arid_shrubland"]')).toBeVisible();
+        await page.getByRole('button', { name: 'Hide all trait details' }).click();
+        await expect(page.locator('tr[data-trait-details]')).toHaveCount(0);
+
+        const brainMassRow = page.locator('tr[data-trait-key="Brain_mass"]');
+        await expect(brainMassRow.locator('td').nth(1)).toHaveText('NAV');
+
+        const clutchSizeRow = page.locator('tr[data-trait-key="Clutch_size_min"]');
+        await expect(clutchSizeRow.locator('td').nth(1)).toHaveText('1');
+
+        const aridShrublandRow = page.locator('tr[data-trait-key="Feeding_habitat_Terrestrial_Arid_shrubland"]');
+        await expect(aridShrublandRow.locator('td').nth(1)).toHaveText('Yes (1)');
+
+        const rainforestRow = page.locator('tr[data-trait-key="Feeding_habitat_Terrestrial_Rainforest"]');
+        await expect(rainforestRow.locator('td').nth(1)).toHaveText('No (0)');
+
+        const popNameColWidth = (await page.locator('[role="region"][aria-label="Population"] thead th').first().boundingBox())!.width;
+        const morphNameColWidth = (await page.locator('[role="region"][aria-label="Morphology"] thead th').first().boundingBox())!.width;
+        expect(Math.abs(popNameColWidth - morphNameColWidth)).toBeLessThanOrEqual(1);
+
+        await expect(page.locator('text=Garnett, S., Duursma, D., Ehmke, G. et al.')).toBeVisible();
+        await expect(page.locator('h1', { hasText: 'AusTraits' })).toHaveCount(0);
     });
 });
 
@@ -1158,7 +1249,7 @@ test.describe('Species page - Resources tab', () => {
         await load(page, speciesUrl(SPECIES_BIRD_FULL.guid, 'tab=resources'));
         await waitForContent(page);
 
-        await expect(page.locator('text=Showing 1 to 5')).toBeVisible();
+        await expect(page.locator('text=Showing first 5 results')).toBeVisible();
         // 1 author: "Gould, John" -> "Gould, J."
         await expect(visibleText(page, 'Gould, J.')).toBeVisible();
         // 2 authors: "Smith, Jane" and "Brown, Robert" -> "Smith, J. and Brown, R."

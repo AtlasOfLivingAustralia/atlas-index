@@ -1,0 +1,54 @@
+{
+    "Population_description": {
+        "Column_key": "Population_description",
+        "Column_header": "Population description",
+        "Category": "Population",
+        "Definition": "Summary of the Australian population status"
+    },
+    "Body_length_average": {
+        "Column_key": "Body_length",
+        "Column_header": "Body length",
+        "Category": "Morphology",
+        "Units": "cm",
+        "Definition": "Average length of body from tip of bill to tip of tail, in centimetres",
+        "Field_codes": "[value] / NAV / NA",
+        "Explanation_of_field_factor_codes": "NAV = not available; NA = not assessed",
+        "Source_of_data": "Data from HANZAB, supplemented by del Hoyo et al. (1992-2013)",
+        "Notes": "Accurate to one decimal place where available, otherwise rounded to nearest half or whole cm."
+    },
+    "Body_mass_average": {
+        "Column_key": "Body_mass_average",
+        "Column_header": "Body mass average",
+        "Category": "Morphology",
+        "Units": "g"
+    },
+    "Brain_mass": {
+        "Column_key": "Brain_mass",
+        "Column_header": "Brain mass",
+        "Category": "Morphology",
+        "Units": "g",
+        "Field_codes": "[value] / NAV / NA",
+        "Explanation_of_field_factor_codes": "NAV = not available; NA = not assessed"
+    },
+    "Clutch_size_min": {
+        "Column_key": "Clutch_size_min",
+        "Column_header": "Clutch size min",
+        "Category": "Breeding",
+        "Field_codes": "[value] / NAV / NA",
+        "Explanation_of_field_factor_codes": "NAV = not available; NA = not assessed"
+    },
+    "Feeding_habitat_Terrestrial_Arid_shrubland": {
+        "Column_key": "Feeding_habitat_Terrestrial_Arid_shrubland",
+        "Column_header": "Feeding habitat Terrestrial Arid shrubland",
+        "Category": "Habitat",
+        "Field_codes": "1 / 0 / NA",
+        "Explanation_of_field_factor_codes": "1 = feeds in arid shrubland; 0 = does not feed in arid shrubland; NA = not assessed"
+    },
+    "Feeding_habitat_Terrestrial_Rainforest": {
+        "Column_key": "Feeding_habitat_Terrestrial_Rainforest",
+        "Column_header": "Feeding habitat Terrestrial Rainforest",
+        "Category": "Habitat",
+        "Field_codes": "1 / 0 / NA",
+        "Explanation_of_field_factor_codes": "1 = feeds in rainforest; 0 = does not feed in rainforest; NA = not assessed"
+    }
+}
